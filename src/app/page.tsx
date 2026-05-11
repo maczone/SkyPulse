@@ -98,7 +98,14 @@ export default function Home() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
-  const [filteredFlights, setFilteredFlights] = useState<FlightInfo[]>([]);
+  // Filter criteria tracked as state; filteredFlights is a derived computed value (useMemo)
+  // to avoid infinite loop from useState + useEffect sync pattern.
+  const [filterCriteria, setFilterCriteria] = useState<{
+    text: string;
+    statuses: Set<FlightStatus>;
+    airlines: Set<string>;
+  } | null>(null);
+  const [activeFilterCount, setActiveFilterCount] = useState(0);
   const autoRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const {
     searchedFlights,
@@ -285,17 +292,44 @@ export default function Home() {
     setDetailOpen(true);
   };
 
-  // useMemo ensures stable reference — Object.values() creates new array each render,
-  // which would cause infinite loop with useEffect dependency.
+  // useMemo ensures stable reference — Object.values() creates new array each render.
   const searchedFlightList = useMemo(
     () => Object.values(searchedFlights) as FlightInfo[],
     [searchedFlights]
   );
 
-  // Sync filtered flights when search results change (new flight added/refreshed)
-  React.useEffect(() => {
-    setFilteredFlights(searchedFlightList);
-  }, [searchedFlightList]);
+  // Compute filtered flights from criteria (NO useEffect → no infinite loop risk)
+  const filteredFlights = useMemo(() => {
+    if (!filterCriteria) return searchedFlightList;
+    const { text, statuses, airlines } = filterCriteria;
+    return searchedFlightList.filter(flight => {
+      if (text.trim()) {
+        const q = text.toLowerCase();
+        const match =
+          flight.flightNumber.toLowerCase().includes(q) ||
+          flight.airline.toLowerCase().includes(q) ||
+          flight.airlineCode.toLowerCase().includes(q) ||
+          flight.departure.code.toLowerCase().includes(q) ||
+          flight.departure.city.toLowerCase().includes(q) ||
+          flight.arrival.code.toLowerCase().includes(q) ||
+          flight.arrival.city.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      if (statuses.size > 0 && !statuses.has(flight.status)) return false;
+      if (airlines.size > 0 && !airlines.has(flight.airlineCode)) return false;
+      return true;
+    });
+  }, [searchedFlightList, filterCriteria]);
+
+  // Handler for FlightFilterBar — updates criteria instead of passing results back
+  const handleFilterChange = useCallback((criteria: {
+    text: string;
+    statuses: Set<FlightStatus>;
+    airlines: Set<string>;
+  } | null, count: number) => {
+    setFilterCriteria(criteria);
+    setActiveFilterCount(count);
+  }, []);
 
   // Offer notification permission prompt on first successful search
   const notifPromptedRef = useRef(false);
@@ -499,7 +533,8 @@ export default function Home() {
             {searchedFlightList.length > 0 && (
               <FlightFilterBar
                 flights={searchedFlightList}
-                onFilteredChange={setFilteredFlights}
+                onFilterChange={handleFilterChange}
+                activeFilterCount={activeFilterCount}
               />
             )}
 

@@ -16,7 +16,12 @@ import { statusLabels, statusDotColors } from '@/types/flight';
 
 interface FlightFilterBarProps {
   flights: FlightInfo[];
-  onFilteredChange: (filtered: FlightInfo[]) => void;
+  onFilterChange: (criteria: {
+    text: string;
+    statuses: Set<FlightStatus>;
+    airlines: Set<string>;
+  } | null, count: number) => void;
+  activeFilterCount?: number;
   className?: string;
 }
 
@@ -25,7 +30,7 @@ const ALL_STATUSES: FlightStatus[] = [
   'arrived', 'landed', 'delayed', 'cancelled', 'diverted', 'unknown',
 ];
 
-export function FlightFilterBar({ flights, onFilteredChange, className }: FlightFilterBarProps) {
+export function FlightFilterBar({ flights, onFilterChange, activeFilterCount = 0, className }: FlightFilterBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [selectedStatuses, setSelectedStatuses] = useState<Set<FlightStatus>>(new Set());
@@ -64,10 +69,6 @@ export function FlightFilterBar({ flights, onFilteredChange, className }: Flight
     });
   }, [flights, searchText, selectedStatuses, selectedAirlines]);
 
-  React.useEffect(() => {
-    onFilteredChange(filtered);
-  }, [filtered, onFilteredChange]);
-
   const toggleStatus = (status: FlightStatus) => {
     setSelectedStatuses(prev => {
       const next = new Set(prev);
@@ -95,6 +96,15 @@ export function FlightFilterBar({ flights, onFilteredChange, className }: Flight
   const activeCount = selectedStatuses.size + selectedAirlines.size + (searchText.trim() ? 1 : 0);
   const hasFilters = activeCount > 0;
 
+  // Notify parent of filter criteria changes (after hasFilters/activeCount declarations)
+  React.useEffect(() => {
+    if (hasFilters) {
+      onFilterChange({ text: searchText, statuses: selectedStatuses, airlines: selectedAirlines }, activeCount);
+    } else {
+      onFilterChange(null, 0);
+    }
+  }, [hasFilters, searchText, selectedStatuses, selectedAirlines, activeCount, onFilterChange]);
+
   return (
     <div className={className}>
       {/* Filter toggle */}
@@ -107,13 +117,13 @@ export function FlightFilterBar({ flights, onFilteredChange, className }: Flight
         >
           <Filter className="h-3 w-3" />
           筛选
-          {activeCount > 0 && (
+          {activeFilterCount > 0 && (
             <Badge variant="secondary" className="ml-0.5 text-[9px] h-4 min-w-[16px] px-1 bg-primary/15 text-primary border-0">
-              {activeCount}
+              {activeFilterCount}
             </Badge>
           )}
         </Button>
-        {hasFilters && (
+        {activeFilterCount > 0 && (
           <span className="text-[10px] text-muted-foreground">
             {filtered.length} / {flights.length} 个航班
           </span>
