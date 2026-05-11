@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  allowedDevOrigins: [
+    "preview-chat-0a51fb36-ee13-4cd8-9c71-ee8346644030.space-z.ai",
+  ],
 };
 
 export default nextConfig;
