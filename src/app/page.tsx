@@ -4,9 +4,15 @@ import React, { useCallback, useEffect, useSyncExternalStore, useRef, useState }
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Moon, Sun, History, LayoutGrid, List, RefreshCw,
-  PlusCircle, Timer, Zap, Database, X
+  PlusCircle, Timer, Zap, Database, X, PlaneTakeoff
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +24,10 @@ import { FlightDetailDialog } from '@/components/flight/FlightDetailDialog';
 import { BatchSearchDialog } from '@/components/flight/BatchSearchDialog';
 import { FlightNotificationCenter, checkFlightStatusChange, getNotificationPermission, requestNotificationPermission } from '@/components/flight/FlightNotificationCenter';
 import { FlightTimeline, useFlightTimeline } from '@/components/flight/FlightTimeline';
+import { FlightStatistics } from '@/components/flight/FlightStatistics';
 import { FlightSkeleton, FlightWidgetSkeleton } from '@/components/flight/FlightSkeleton';
+import { useKeyboardShortcuts, KeyboardShortcutsHelp } from '@/components/flight/KeyboardShortcuts';
+import { FlightDataExport } from '@/components/flight/FlightDataExport';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -180,6 +189,18 @@ export default function Home() {
     };
   }, [autoRefresh, refreshAllFlights]);
 
+  // Keyboard shortcuts (must be after refreshAllFlights definition)
+  useKeyboardShortcuts({
+    onFocusSearch: () => {
+      const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null;
+      if (input) input.focus();
+    },
+    onClose: () => setDetailOpen(false),
+    onRefreshAll: refreshAllFlights,
+    onSwitchWidget: () => setViewMode('widget'),
+    onSwitchList: () => setViewMode('list'),
+  });
+
   const handleBatchSearch = useCallback(async (flightNumbers: string[]) => {
     setSearching(true);
     setSearchError(null);
@@ -322,6 +343,9 @@ export default function Home() {
               ))}
             </div>
 
+            {/* Keyboard Shortcuts Help */}
+            <KeyboardShortcutsHelp />
+
             {/* Clock */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/30">
               <span className="text-[10px] text-muted-foreground">{formatDate(currentTime)}</span>
@@ -444,16 +468,22 @@ export default function Home() {
                       </span>
                     )}
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs text-muted-foreground"
-                    onClick={refreshAllFlights}
-                    disabled={isSearching}
-                  >
-                    <RefreshCw className={`h-3 w-3 mr-1 ${isSearching ? 'animate-spin' : ''}`} />
-                    全部刷新
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <FlightDataExport
+                      flights={searchedFlightList}
+                      trackedFlights={trackedFlights}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs text-muted-foreground"
+                      onClick={refreshAllFlights}
+                      disabled={isSearching}
+                    >
+                      <RefreshCw className={`h-3 w-3 mr-1 ${isSearching ? 'animate-spin' : ''}`} />
+                      全部刷新
+                    </Button>
+                  </div>
                 </div>
 
                 {viewMode === 'list' ? (
@@ -645,37 +675,75 @@ export default function Home() {
               </CardContent>
             </Card>
 
+            {/* Flight Statistics — show when >= 2 searched flights */}
+            {searchedFlightList.length >= 2 && (
+              <FlightStatistics flights={searchedFlightList} />
+            )}
+
             {/* Flight Timeline */}
             <FlightTimeline />
 
             {/* Airport Quick Info - hidden on mobile/tablet */}
             <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] hidden lg:block">
               <CardContent className="pt-5 pb-5">
-                <div className="text-sm font-medium mb-3">常用机场</div>
-                <div className="space-y-1.5">
-                  {[
-                    { code: 'PEK', name: '北京首都', desc: '中国最大' },
-                    { code: 'PVG', name: '上海浦东', desc: '国际枢纽' },
-                    { code: 'CAN', name: '广州白云', desc: '南方枢纽' },
-                    { code: 'SZX', name: '深圳宝安', desc: '科技之城' },
-                    { code: 'CTU', name: '成都天府', desc: '西南枢纽' },
-                    { code: 'HKG', name: '香港国际', desc: '亚洲枢纽' },
-                  ].map((airport) => (
-                    <div
-                      key={airport.code}
-                      className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/40 transition-colors cursor-default"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
-                          {airport.code}
-                        </div>
-                        <div>
-                          <div className="text-xs font-medium">{airport.name}</div>
-                          <div className="text-[10px] text-muted-foreground">{airport.desc}</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                <div>
+                  <div className="text-sm font-medium">常用机场</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">点击搜索相关航班</div>
+                </div>
+                <div className="space-y-1.5 mt-3">
+                  {([
+                    { code: 'PEK', name: '北京首都', desc: '中国最大', borderColor: 'border-l-red-500/50', flight: 'CA1234' },
+                    { code: 'PVG', name: '上海浦东', desc: '国际枢纽', borderColor: 'border-l-teal-500/50', flight: 'MU5101' },
+                    { code: 'CAN', name: '广州白云', desc: '南方枢纽', borderColor: 'border-l-orange-500/50', flight: 'CZ3101' },
+                    { code: 'SZX', name: '深圳宝安', desc: '科技之城', borderColor: 'border-l-blue-500/50', flight: 'ZH9401' },
+                    { code: 'CTU', name: '成都天府', desc: '西南枢纽', borderColor: 'border-l-green-500/50', flight: 'HU7607' },
+                    { code: 'HKG', name: '香港国际', desc: '亚洲枢纽', borderColor: 'border-l-purple-500/50', flight: 'CX888' },
+                    { code: 'XIY', name: '西安咸阳', desc: '西北枢纽', borderColor: 'border-l-amber-500/50', flight: 'MU2153' },
+                    { code: 'HGH', name: '杭州萧山', desc: '电商之城', borderColor: 'border-l-rose-500/50', flight: 'CA1711' },
+                  ] as const).map((airport) => {
+                    const flightCount = searchedFlightList.filter(
+                      (f) => f.departure.code === airport.code || f.arrival.code === airport.code
+                    ).length;
+                    return (
+                      <TooltipProvider key={airport.code} delayDuration={300}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div
+                              className={`flex items-center justify-between p-2 rounded-lg border-l-[3px] ${airport.borderColor} hover:bg-muted/40 hover-lift cursor-pointer transition-all duration-200 group`}
+                              onClick={() => {
+                                const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null;
+                                if (input) {
+                                  input.value = airport.flight;
+                                  input.focus();
+                                }
+                              }}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center">
+                                  <PlaneTakeoff className="h-3.5 w-3.5 text-primary/70 group-hover:text-primary transition-colors" />
+                                </div>
+                                <div>
+                                  <div className="text-xs font-medium flex items-center gap-1.5">
+                                    <span>{airport.code}</span>
+                                    <span className="text-[10px] text-muted-foreground font-normal">{airport.name}</span>
+                                  </div>
+                                  <div className="text-[10px] text-muted-foreground">{airport.desc}</div>
+                                </div>
+                              </div>
+                              {flightCount > 0 && (
+                                <Badge variant="secondary" className="text-[10px] h-5 min-w-[20px] flex items-center justify-center px-1.5 bg-primary/10 text-primary border-0">
+                                  {flightCount}
+                                </Badge>
+                              )}
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent side="left" className="text-xs">
+                            点击搜索 {airport.flight} 航班
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -690,7 +758,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
             <span className="text-gradient font-semibold text-xs">SkyPulse</span>
-            <span className="text-muted-foreground/30">v1.2.0</span>
+            <span className="text-muted-foreground/30">v1.3.0</span>
             <span className="hidden sm:inline text-muted-foreground/30">·</span>
             <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
           </div>
@@ -704,6 +772,11 @@ export default function Home() {
               Esc
             </kbd>
             <span className="hidden md:inline">关闭</span>
+            <span className="hidden md:inline text-muted-foreground/20">|</span>
+            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-border/30 bg-muted/30 font-mono text-[9px]">
+              ⌘K
+            </kbd>
+            <span className="hidden md:inline">快速搜索</span>
             <span className="text-muted-foreground/20">·</span>
             <span>Made with ❤️</span>
           </div>
