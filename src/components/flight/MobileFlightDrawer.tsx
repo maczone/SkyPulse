@@ -13,11 +13,12 @@ import {
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { statusLabels, statusColors, statusDotColors } from '@/types/flight';
-import type { TrackedFlightData, FlightStatus } from '@/types/flight';
+import type { TrackedFlightData } from '@/types/flight';
 
 interface MobileFlightDrawerProps {
-  trackedFlights: TrackedFlightData[];
-  onSelectFlight: (flightNumber: string) => void;
+  trackedFlights?: TrackedFlightData[];
+  flights?: TrackedFlightData[];
+  onSelectFlight?: (flightNumber: string) => void;
 }
 
 const listVariants = {
@@ -41,23 +42,25 @@ const itemVariants = {
 
 export function MobileFlightDrawer({
   trackedFlights,
+  flights,
   onSelectFlight,
 }: MobileFlightDrawerProps) {
+  const flightList = trackedFlights ?? flights ?? [];
   return (
     <>
       {/* Floating trigger button — mobile only */}
-      {trackedFlights.length > 0 && (
+      {flightList.length > 0 && (
         <div className="fixed bottom-6 right-6 z-40 md:hidden">
           <Sheet>
             <SheetTrigger asChild>
               <button
                 type="button"
                 className="relative flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 transition-transform"
-                aria-label={`查看 ${trackedFlights.length} 个追踪航班`}
+                aria-label={`查看 ${flightList.length} 个追踪航班`}
               >
                 <Plane className="h-6 w-6" />
                 <span className="absolute -top-1 -right-1 flex items-center justify-center h-5 min-w-[20px] px-1 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold leading-none">
-                  {trackedFlights.length}
+                  {flightList.length}
                 </span>
               </button>
             </SheetTrigger>
@@ -78,7 +81,7 @@ export function MobileFlightDrawer({
                     追踪的航班
                   </SheetTitle>
                   <Badge variant="secondary" className="text-xs">
-                    {trackedFlights.length}
+                    {flightList.length}
                   </Badge>
                 </div>
                 <SheetDescription className="text-xs text-muted-foreground">
@@ -88,7 +91,7 @@ export function MobileFlightDrawer({
 
               {/* Flight list */}
               <div className="max-h-[60vh] overflow-y-auto px-4 pb-6 pt-2 custom-scrollbar">
-                {trackedFlights.length === 0 ? (
+                {flightList.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
                     <Plane className="h-10 w-10 mb-3 opacity-30" />
                     <p className="text-sm">暂无追踪航班</p>
@@ -99,13 +102,13 @@ export function MobileFlightDrawer({
                 ) : (
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={trackedFlights.map((f) => f.id).join(',')}
+                      key={flightList.map((f) => f.id).join(',')}
                       variants={listVariants}
                       initial="hidden"
                       animate="visible"
                       className="space-y-2"
                     >
-                      {trackedFlights.map((flight) => {
+                      {flightList.map((flight) => {
                         const statusKey =
                           flight.status as keyof typeof statusLabels;
                         const label =
@@ -123,7 +126,7 @@ export function MobileFlightDrawer({
                             variants={itemVariants}
                             type="button"
                             onClick={() =>
-                              onSelectFlight(flight.flightNumber)
+                              onSelectFlight?.(flight.flightNumber)
                             }
                             className="w-full text-left rounded-xl bg-card/60 backdrop-blur-sm border border-border/40 p-3 active:scale-[0.98] transition-all hover:bg-card/80 hover:border-border/60"
                           >
