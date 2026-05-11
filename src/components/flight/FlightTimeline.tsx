@@ -57,10 +57,6 @@ class TimelineEmitter {
     return this.events;
   }
 
-  getServerSnapshot(): TimelineEvent[] {
-    return [];
-  }
-
   addEvent(event: Omit<TimelineEvent, 'id' | 'timestamp'>): void {
     const newEvent: TimelineEvent = {
       ...event,
@@ -133,13 +129,17 @@ class TimelineEmitter {
 // Singleton instance
 export const timelineEmitter = new TimelineEmitter();
 
+// Cached server snapshot to avoid infinite loop in useSyncExternalStore
+const SERVER_SNAPSHOT: TimelineEvent[] = [];
+Object.freeze(SERVER_SNAPSHOT);
+
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useFlightTimeline() {
   const events = useSyncExternalStore(
     (cb) => timelineEmitter.subscribe(cb),
     () => timelineEmitter.getSnapshot(),
-    () => timelineEmitter.getServerSnapshot()
+    () => SERVER_SNAPSHOT
   );
 
   const addSearched = useCallback((flightNumber: string) => {
