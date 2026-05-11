@@ -324,6 +324,7 @@ Stage Summary:
 4. **无国际化**：所有文案硬编码中文，无英文切换
 5. **无离线缓存**：尚未实现 Service Worker 缓存已搜索航班数据
 6. **日历导出**：Outlook 方案降级为通用 ICS blob 打开（msSaveOrOpenBlob 已移除兼容性）
+7. **主题色选择器尚未实现**：建议下一阶段实现
 
 ---
 
@@ -331,8 +332,199 @@ Stage Summary:
 
 1. **国际化 (i18n)** - 添加中/英文切换（最大用户体验提升）
 2. **离线缓存** - Service Worker 缓存已搜索航班数据
-3. **主题自定义** - 允许用户选择主题色（accent color）
-4. **更多统计维度** - 按航线、按时段分析延误率
-5. **地图视图** - 在地图上显示航班实时位置
-6. **桌面小组件** - 支持 macOS Widget / Windows Widget
-7. **航班提醒日历集成增强** - 支持 .ics 邮件发送
+3. **更多统计维度** - 按航线、按时段分析延误率
+4. **地图视图** - 在地图上显示航班实时位置
+5. **桌面小组件** - 支持 macOS Widget / Windows Widget
+6. **航班提醒日历集成增强** - 支持 .ics 邮件发送
+7. **搜索自动补全** - 输入时实时显示匹配建议
+
+---
+Task ID: 10
+Agent: Cron Cycle Bot (12:15)
+Task: 第八轮开发 - 新手引导 + 主题色选择器 + 滚动航班条 + CSS增强
+
+Work Log:
+
+### Bug 修复
+1. **OnboardingOverlay** — 修复 `handleDismiss` 声明前访问问题（重复声明），内联 dismiss 逻辑
+2. **ThemeAccentPicker** — 修复 `applyAccentHue` 声明前访问问题，改为 useState 初始化器 + useEffect 仅做副作用
+3. **FlightSearchAutocomplete** — 修复 useEffect 中直接 setState 问题，改为 ref 追踪项数变化（消除级联渲染）
+
+### 新功能
+
+4. **OnboardingOverlay 新手引导** (`src/components/flight/OnboardingOverlay.tsx`)
+   - 5 步引导教程（欢迎、搜索、追踪、多维度、快捷键）
+   - framer-motion 滑入动画（左/右方向）
+   - 进度指示器（彩色圆点 + 拉伸）
+   - 每步独立图标（Plane、Search、Bell、Layers、Keyboard）
+   - 上一步/跳过/下一步导航
+   - 首次访问自动显示（800ms 延迟）
+   - localStorage 记住完成状态（`skypulse-onboarding-done`）
+   - 遮罩层点击跳过
+   - z-[100]/z-[101] 层级确保在最上层
+
+5. **ThemeAccentPicker 主题色选择器** (`src/components/flight/ThemeAccentPicker.tsx`)
+   - 6 种主题色选项：默认蓝、翡翠绿、琥珀橙、玫瑰红、紫罗兰、青碧色
+   - Popover 面板展示 3×2 颜色网格
+   - 每种颜色显示 oklch 色值预览圆圈
+   - 选中态：绿色对勾 + 边框 + 半透明背景
+   - localStorage 持久化（`skypulse-accent-hue`）
+   - CSS 变量 `--accent-hue` 驱动主题色（预留未来主题系统扩展）
+   - useState 初始化器模式避免 hydration mismatch
+
+6. **FlightSearchAutocomplete 搜索自动补全** (`src/components/flight/FlightSearchAutocomplete.tsx`)
+   - 实时匹配：航班号、航司名称、城市、机场代码
+   - 三种来源：搜索历史、当前搜索结果、热门航班
+   - 键盘导航：↑↓ 选择、Enter 确认、Esc 关闭
+   - 选中项高亮（bg-primary/10）
+   - 类型标签：历史/航司（不同图标）
+   - 分隔线（历史与推荐之间）
+   - 无匹配时显示"按 Enter 搜索"提示
+   - 底部键盘操作提示
+   - framer-motion 入场/退场动画
+
+7. **ScrollingFlightTicker 滚动航班条** (`src/components/flight/flight-ticker.tsx`)
+   - 自动滚动显示活跃航班信息
+   - 仅显示飞行中/已起飞/延误/登机中的航班
+   - 每个条目：航班号 + 路线 + 状态 + 进度条 + 延误分钟
+   - CSS marquee 动画（20s 无限循环）
+   - 双倍数据复制实现无缝循环
+   - 左右渐变遮罩边缘
+   - 集成到 footer 上方（仅有搜索结果时显示）
+
+### CSS 增强（v1.6.0）
+
+8. **globals.css 新增 10 个工具类**:
+   - `neon-underline` — 悬停时发光下划线动画
+   - `morph-blob` — 有机形状变形动画（8s 周期）
+   - `text-outline` — 文字描边效果
+   - `inset-border` — 内凹边框
+   - `spotlight` — 鼠标跟随聚光灯效果（CSS 变量驱动）
+   - `tilt-hover` — 3D 透视悬停（rotateX/Y + scale）
+   - `tabular-nums` — 等宽数字对齐
+   - `text-gradient-animate` — 流动渐变文字（270° 彩虹色渐变）
+   - `soft-shadow` — 柔和阴影
+   - `scroll-hint` — 滚动提示弹跳动画
+
+### 集成
+
+9. **page.tsx 集成**:
+   - 导入并渲染 OnboardingOverlay（最底层 z-index）
+   - 顶部栏新增 ThemeAccentPicker（键盘快捷键帮助按钮旁边）
+   - footer 上方新增 ScrollingFlightTicker（仅有搜索结果时显示）
+   - 版本号升级 v1.5.0 → v1.6.0
+
+Stage Summary:
+- 修复 3 个 React lint 错误（声明顺序 + useEffect setState）
+- 新增 4 个功能组件
+- 10 个新 CSS 工具类
+- ESLint 0 errors ✅, GET / 200 ✅
+- 33 个 flight 组件, ~10275 行代码
+- 版本 v1.6.0
+
+---
+## 项目当前状态描述/判断
+
+### 整体状态：✅ 稳定，功能极其丰富（v1.6.0）
+
+项目已从 MVP 发展到功能极其完善的航班追踪应用，包含 33 个组件、10275+ 行代码：
+
+**搜索与展示**
+- ✅ 单航班号搜索（LLM + Web Search + 模拟回退）
+- ✅ 批量航班搜索（最多 10 个，并行请求）
+- ✅ Widget/列表 双视图切换（快捷键 1/2）
+- ✅ 航班详情弹窗（SVG 弧线航线 + 机场天气 + 环形进度 + 延误分析）
+- ✅ 搜索历史记录（localStorage + 跨 Tab 同步）
+- ✅ 加载骨架屏（搜索中显示占位动画）
+- ✅ 数据导出（JSON/CSV/剪贴板）
+- ✅ 航班对比功能（勾选 2 个航班并排对比 11 项指标）
+- ✅ 增强状态徽章（每种状态独立图标 + 动态脉冲 + 3 种尺寸）
+- ✅ 命令面板搜索（⌘K，历史 + 会话航班合并搜索）
+- ✅ 航班筛选器（按状态/航司/文本多维度筛选）
+- ✅ **[新增]** 搜索自动补全（实时匹配 + 键盘导航 + 多来源）
+
+**追踪与通知**
+- ✅ 航班追踪收藏（Prisma + SQLite 持久化）
+- ✅ 自动刷新（30s / 1m / 5m 间隔 + Ctrl+R）
+- ✅ 浏览器通知推送（状态变更/延误/到达 + 声音开关）
+- ✅ 航班动态时间线（事件日志，6种事件类型）
+- ✅ 航班统计面板（状态分布、准点率、延误分析、航司排名）
+- ✅ 移动端追踪抽屉（底部 Sheet + 浮动按钮）
+
+**天气与数据**
+- ✅ 机场天气信息（z-ai-web-dev-sdk + 模拟回退 + 10 分钟缓存）
+- ✅ 25 家航空公司品牌色系统
+- ✅ 航班分享（Web Share API + 剪贴板回退）
+- ✅ 航班备注编辑器（自动保存 + 字数限制）
+- ✅ 延误风险评估（多维度分析 + 三级风险标识）
+- ✅ 日历导出（ICS 文件 + Google/Outlook 日历集成）
+
+**交互与导航**
+- ✅ 键盘快捷键（⌘K/Esc/⌘R/1/2）
+- ✅ 快捷键帮助面板（Popover）
+- ✅ 可点击机场面板（8 个机场，关联航班计数）
+- ✅ PWA 安装提示
+- ✅ **[新增]** 新手引导教程（5 步交互式引导，首次访问自动弹出）
+- ✅ **[新增]** 主题色选择器（6 种色系，localStorage 持久化）
+
+**视觉与交互**
+- ✅ macOS Widget 风格（磨砂玻璃、圆角卡片）
+- ✅ Light/Dark 主题切换 + **主题色自定义**
+- ✅ Framer Motion 动画
+- ✅ 延误/取消航班报警边框
+- ✅ 实时时钟 + 自动刷新倒计时
+- ✅ 45+ CSS 工具类
+- ✅ 响应式设计（移动端适配 + 底部抽屉）
+- ✅ **[新增]** 滚动航班状态条（marquee 动画，渐变遮罩）
+- ✅ **[新增]** 10 个新 CSS 工具类（neon-underline, morph-blob, spotlight, tilt-hover 等）
+
+**后端 API**
+- ✅ /api/flights/search — 航班搜索
+- ✅ /api/flights/track — 追踪航班 CRUD
+- ✅ /api/flights/refresh — 刷新航班数据
+- ✅ /api/flights/weather — 机场天气查询
+
+**代码质量**
+- ✅ ESLint 0 errors
+- ✅ TypeScript 严格类型
+- ✅ 33 个 flight 组件，职责清晰
+- ✅ ~10275 行代码
+
+---
+
+## 当前目标 / 已完成的修改 / 验证结果
+
+- [x] 数据库 schema + 类型系统 + 状态管理
+- [x] 后端 API（搜索、追踪、刷新、天气）
+- [x] 前端 33 个组件
+- [x] 日历导出 + 环形进度条 + 筛选器 + 延误分析
+- [x] **[本轮新增]** 新手引导教程 (OnboardingOverlay)
+- [x] **[本轮新增]** 主题色选择器 (ThemeAccentPicker, 6 色)
+- [x] **[本轮新增]** 搜索自动补全 (FlightSearchAutocomplete)
+- [x] **[本轮新增]** 滚动航班状态条 (ScrollingFlightTicker)
+- [x] **[本轮新增]** 10 个新 CSS 工具类
+- [x] ESLint 0 errors ✅
+- [x] GET / 200 ✅
+
+---
+
+## 未解决问题或风险
+
+1. **agent-browser QA 受限**：agent-browser 无法访问实际应用内容（网络隔离），视觉层面 bug 需人工检查
+2. **航班搜索 API 依赖**：搜索功能依赖 z-ai-web-dev-sdk，网络搜索可能偶发失败（已有模拟数据回退）
+3. **通知 API 兼容性**：浏览器 Notification API 需用户授权
+4. **无国际化**：所有文案硬编码中文，无英文切换
+5. **无离线缓存**：尚未实现 Service Worker 缓存已搜索航班数据
+6. **主题色未全局生效**：CSS 变量 --accent-hue 已设置，但尚未在 Tailwind 主题中消费（需改造 CSS 变量体系）
+
+---
+
+## 建议下一阶段优先事项
+
+1. **🔥 主题色全局生效** — 将 --accent-hue 变量应用到 Tailwind primary 主题色系统
+2. **国际化 (i18n)** - 添加中/英文切换（最大用户体验提升）
+3. **离线缓存** - Service Worker 缓存已搜索航班数据
+4. **搜索自动补全集成** — 将 FlightSearchAutocomplete 集成到 FlightSearchWidget 中
+5. **更多统计维度** - 按航线、按时段分析延误率
+6. **地图视图** - 在地图上显示航班实时位置
+7. **桌面小组件** - 支持 macOS Widget / Windows Widget

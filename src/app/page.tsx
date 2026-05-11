@@ -32,6 +32,9 @@ import { SearchCommandPalette } from '@/components/flight/SearchCommandPalette';
 import { FlightComparisonDialog } from '@/components/flight/FlightComparisonDialog';
 import { MobileFlightDrawer } from '@/components/flight/MobileFlightDrawer';
 import { FlightFilterBar } from '@/components/flight/FlightFilterBar';
+import { OnboardingOverlay } from '@/components/flight/OnboardingOverlay';
+import { ThemeAccentPicker } from '@/components/flight/ThemeAccentPicker';
+import { ScrollingFlightTicker } from '@/components/flight/ScrollingFlightTicker';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -366,6 +369,9 @@ export default function Home() {
                 </Button>
               ))}
             </div>
+
+            {/* Theme Accent Picker */}
+            <ThemeAccentPicker />
 
             {/* Keyboard Shortcuts Help */}
             <KeyboardShortcutsHelp />
@@ -817,6 +823,13 @@ export default function Home() {
         </div>
       </main>
 
+      {/* Scrolling Flight Ticker — shows above footer when flights are active */}
+      {searchedFlightList.length > 0 && (
+        <div className="border-t border-border/20 bg-card/40 backdrop-blur-sm">
+          <ScrollingFlightTicker flights={searchedFlightList} className="py-1.5" />
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="glass-card rounded-none mt-auto relative overflow-hidden">
         {/* Decorative gradient line */}
@@ -824,7 +837,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
             <span className="text-gradient font-semibold text-xs">SkyPulse</span>
-            <span className="text-muted-foreground/30">v1.5.0</span>
+            <span className="text-muted-foreground/30">v1.6.0</span>
             <span className="hidden sm:inline text-muted-foreground/30">·</span>
             <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
           </div>
@@ -857,6 +870,9 @@ export default function Home() {
           if (flight) handleWidgetClick(flight);
         }}
       />
+
+      {/* Onboarding Overlay — first visit tutorial */}
+      <OnboardingOverlay />
 
       {/* Search Command Palette */}
       <SearchCommandPalette

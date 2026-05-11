@@ -916,3 +916,159 @@ input:focus-visible {
   background-size: 128px 128px;
   z-index: 0;
 }
+
+/* ─── New CSS Utilities (v1.6.0) ──────────────────────────────────────── */
+
+/* Neon underline — animated glowing underline on hover */
+.neon-underline {
+  position: relative;
+}
+
+.neon-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: oklch(0.55 0.18 165);
+  border-radius: 1px;
+  transition: width 0.3s ease, box-shadow 0.3s ease;
+}
+
+.neon-underline:hover::after {
+  width: 100%;
+  box-shadow: 0 0 8px oklch(0.55 0.18 165 / 40%);
+}
+
+/* Morphing blob — organic shape animation */
+@keyframes morph {
+  0%, 100% {
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  }
+  25% {
+    border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+  }
+  50% {
+    border-radius: 50% 60% 30% 60% / 30% 60% 70% 40%;
+  }
+  75% {
+    border-radius: 60% 30% 60% 40% / 70% 40% 50% 60%;
+  }
+}
+
+.morph-blob {
+  animation: morph 8s ease-in-out infinite;
+}
+
+/* Text outline — outline text for headings */
+.text-outline {
+  -webkit-text-stroke: 1px oklch(0 0 0 / 15%);
+  -webkit-text-fill-color: transparent;
+}
+
+.dark .text-outline {
+  -webkit-text-stroke: 1px oklch(1 0 0 / 10%);
+}
+
+/* Inset border — clean inset border effect */
+.inset-border {
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 8%);
+}
+
+.dark .inset-border {
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 6%);
+}
+
+/* Spotlight — cursor-following spotlight effect (CSS variable driven) */
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    400px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+    oklch(1 0 0 / 6%),
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+.dark .spotlight::before {
+  background: radial-gradient(
+    400px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+    oklch(1 0 0 / 4%),
+    transparent 50%
+  );
+}
+
+/* Tilt hover — 3D perspective tilt on hover */
+.tilt-hover {
+  transition: transform 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.tilt-hover:hover {
+  transform: perspective(800px) rotateX(2deg) rotateY(-2deg) scale(1.01);
+}
+
+/* Number tabular — tabular nums for aligned numbers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gradient text animate — gradient shift animation for text */
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.text-gradient-animate {
+  background: linear-gradient(
+    270deg,
+    oklch(0.55 0.15 165),
+    oklch(0.55 0.1 260),
+    oklch(0.55 0.18 300),
+    oklch(0.55 0.15 165)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* Soft shadow — very subtle shadow for depth hierarchy */
+.soft-shadow {
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 4%),
+    0 4px 12px oklch(0 0 0 / 3%);
+}
+
+.dark .soft-shadow {
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 15%),
+    0 4px 12px oklch(0 0 0 / 8%);
+}
+
+/* Scroll hint — bouncing down arrow */
+@keyframes scroll-hint {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(4px); opacity: 1; }
+}
+
+.scroll-hint {
+  animation: scroll-hint 1.5s ease-in-out infinite;
+}
