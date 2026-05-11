@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useSyncExternalStore, useRef, useState }
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Moon, Sun, History, LayoutGrid, List, RefreshCw,
-  PlusCircle, Timer, Zap, Database, X, PlaneTakeoff, GitCompareArrows
+  PlusCircle, Timer, Zap, Database, X, PlaneTakeoff, GitCompareArrows,
+  MapPin
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import {
@@ -35,6 +36,7 @@ import { FlightFilterBar } from '@/components/flight/FlightFilterBar';
 import { OnboardingOverlay } from '@/components/flight/OnboardingOverlay';
 import { ThemeAccentPicker } from '@/components/flight/ThemeAccentPicker';
 import { ScrollingFlightTicker } from '@/components/flight/ScrollingFlightTicker';
+import FlightRouteMap from '@/components/flight/FlightRouteMap';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -630,6 +632,22 @@ export default function Home() {
               </div>
             )}
 
+            {/* Route Map — shows when there are flight results */}
+            {filteredFlights.length > 0 && (
+              <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] overflow-hidden">
+                <CardContent className="pt-5 pb-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">航线地图</span>
+                    <Badge variant="secondary" className="text-[10px]">{filteredFlights.length} 条航线</Badge>
+                  </div>
+                  <div className="h-[280px] rounded-xl overflow-hidden border border-border/20">
+                    <FlightRouteMap flights={filteredFlights} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Empty State */}
             {searchedFlightList.length === 0 && (
               <motion.div
@@ -837,7 +855,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
             <span className="text-gradient font-semibold text-xs">SkyPulse</span>
-            <span className="text-muted-foreground/30">v1.6.0</span>
+            <span className="text-muted-foreground/30">v1.7.0</span>
             <span className="hidden sm:inline text-muted-foreground/30">·</span>
             <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
           </div>

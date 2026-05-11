@@ -6,6 +6,7 @@ import type { FlightInfo } from '@/types/flight';
 import { statusLabels, statusDotColors, getAirlineBrand } from '@/types/flight';
 import { FlightProgress } from './FlightProgress';
 import { FlightShareButton } from './FlightShareButton';
+import AirlineLogo from './AirlineLogo';
 
 interface FlightWidgetProps {
   flight: FlightInfo;
@@ -99,9 +100,7 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
         {/* Widget Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className={`h-8 w-8 rounded-lg bg-gradient-to-br ${brand?.gradient.from} ${brand?.gradient.to} flex items-center justify-center text-xs font-bold ${brand?.textColor || 'text-primary'} shadow-sm`}>
-              {flight.airlineCode}
-            </div>
+            <AirlineLogo code={flight.airlineCode} size="sm" />
             <div>
               <div className="text-sm font-semibold">{flight.flightNumber}</div>
               <span className="text-[10px] text-muted-foreground">{brand ? `${countryFlags[brand.country] || ''} ${flight.airline}` : flight.airline}</span>

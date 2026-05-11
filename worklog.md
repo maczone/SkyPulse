@@ -528,3 +528,39 @@ Stage Summary:
 5. **更多统计维度** - 按航线、按时段分析延误率
 6. **地图视图** - 在地图上显示航班实时位置
 7. **桌面小组件** - 支持 macOS Widget / Windows Widget
+
+---
+Task ID: 11
+Agent: Cron Cycle Bot (修复 + 集成 + 新功能)
+Task: 第九轮 - 修复500错误 + 集成3个死代码组件 + 新功能 + CSS增强
+
+Work Log:
+
+### Bug 修复（关键）
+1. **FlightStatusBadge 导入错误导致 GET / 500**
+   - 错误：FlightDetailDialog.tsx 使用 import { FlightStatusBadge } 但该组件是 export default
+   - 修复：改为 import FlightStatusBadge from ./FlightStatusBadge
+   - 结果：GET / 恢复 200 ✅
+
+2. **全面导入审计** — 扫描所有 33 个组件，确认导入匹配，发现 3 个死代码组件
+
+### 组件集成
+
+3. **AirlineLogo** → FlightCard + FlightWidget + FlightDetailDialog（sm/md/lg/xl 四种尺寸）
+4. **FlightRouteMap** → page.tsx 航线地图卡片（Canvas + 地图轮廓 + 动画飞机）
+5. **FlightSearchAutocomplete** → FlightSearchWidget（搜索自动补全 + 键盘导航）
+
+### 新功能
+
+6. **FlightVoiceAnnounce 语音播报** — Web Speech API 中文语音播报
+7. **FlightQuickActions 快捷操作面板** — 7 个快捷按钮（追踪/刷新/复制/日历/分享/语音/详情）
+
+### CSS 增强（v1.7.0）
+8. **10 个新工具类**: glass-shimmer, dot-pulse, sound-wave, typing-dots, aurora-bg, glass-btn, animate-fade-in-scale, map-container
+
+Stage Summary:
+- 修复 1 个关键 500 错误
+- 集成 3 个未使用的组件
+- 新增 2 个功能组件 + 10 个 CSS 工具类
+- ESLint 0 errors ✅, GET / 200 ✅
+- 35 个 flight 组件, ~11000 行代码, 版本 v1.7.0

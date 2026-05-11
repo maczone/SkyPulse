@@ -8,12 +8,27 @@ import { Badge } from '@/components/ui/badge';
 import { useFlightStore } from '@/store/flight-store';
 import { popularFlights } from '@/types/flight';
 import { SearchHistoryPanel, addHistoryItem } from '@/components/flight/SearchHistoryPanel';
+import { FlightSearchAutocomplete } from '@/components/flight/FlightSearchAutocomplete';
 
 export function FlightSearchWidget() {
   const [query, setQuery] = useState('');
   const [date, setDate] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const { isSearching, setSearching, addSearchedFlight, setSearchError } = useFlightStore();
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const [recentSearches] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('skypulse-search-history');
+      if (raw) {
+        const items = JSON.parse(raw) as { flightNumber: string }[];
+        return items.map((item) => item.flightNumber);
+      }
+    } catch {
+      // ignore parse errors
+    }
+    return [];
+  });
+  const { isSearching, setSearching, addSearchedFlight, setSearchError, searchedFlights } = useFlightStore();
 
   const performSearch = useCallback(async (flightNumber: string, dateVal?: string) => {
     const trimmed = flightNumber.trim();
@@ -87,6 +102,12 @@ export function FlightSearchWidget() {
     performSearch(flightNumber, date);
   };
 
+  const handleAutocompleteSelect = (flightNumber: string) => {
+    setQuery(flightNumber);
+    setShowAutocomplete(false);
+    performSearch(flightNumber, date);
+  };
+
   return (
     <div className="space-y-4">
       {/* Search Bar */}
@@ -98,7 +119,16 @@ export function FlightSearchWidget() {
             value={query}
             onChange={(e) => setQuery(e.target.value.toUpperCase())}
             onKeyDown={handleKeyDown}
+            onFocus={() => setShowAutocomplete(true)}
+            onBlur={() => setTimeout(() => setShowAutocomplete(false), 200)}
             className="pl-9 h-11 bg-background/80 backdrop-blur-sm border-border/50 focus:border-primary/50 transition-all"
+          />
+          <FlightSearchAutocomplete
+            query={query}
+            onSelect={handleAutocompleteSelect}
+            recentSearches={recentSearches}
+            searchedFlights={searchedFlights}
+            visible={showAutocomplete}
           />
         </div>
         {/* Date picker: hidden on very small screens, togglable */}

@@ -9,16 +9,18 @@ import {
 } from 'lucide-react';
 import { FlightShareButton } from './FlightShareButton';
 import { AirportWeatherBadge } from './AirportWeatherBadge';
-import { FlightStatusBadge } from './FlightStatusBadge';
+import FlightStatusBadge from './FlightStatusBadge';
 import { FlightCalendarExport } from './FlightCalendarExport';
 import { FlightProgressRing } from './ProgressRing';
 import { FlightDelayAlert } from './FlightDelayAlert';
+import { FlightVoiceAnnounce } from './FlightVoiceAnnounce';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { type FlightInfo, statusLabels, statusColors, statusDotColors } from '@/types/flight';
 import { FlightRouteArc } from './FlightRouteArc';
+import AirlineLogo from './AirlineLogo';
 
 interface FlightDetailDialogProps {
   flight: FlightInfo | null;
@@ -80,9 +82,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
           <div className="flex items-start justify-between mb-5">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-base font-bold text-primary border border-primary/10">
-                  {flight.airlineCode}
-                </div>
+                <AirlineLogo code={flight.airlineCode} size="xl" />
                 {/* Progress ring overlay */}
                 <div className="absolute -bottom-1 -right-1">
                   <FlightProgressRing status={flight.status} progress={flight.progress} size={28} />
@@ -237,6 +237,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
               {copied ? '已复制' : '复制信息'}
             </Button>
             <FlightShareButton flight={flight} showLabel />
+            <FlightVoiceAnnounce flight={flight} variant="icon" size="sm" />
             <FlightCalendarExport flight={flight} variant="icon" size="sm" />
           </div>
           <div className="flex items-center gap-2">

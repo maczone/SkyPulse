@@ -1072,3 +1072,175 @@ input:focus-visible {
 .scroll-hint {
   animation: scroll-hint 1.5s ease-in-out infinite;
 }
+
+/* ─── New CSS Utilities (v1.7.0) ──────────────────────────────────────── */
+
+/* Glassmorphism card with animated border — premium card style */
+@keyframes border-shimmer {
+  0% { --angle: 0deg; }
+  100% { --angle: 360deg; }
+}
+
+@property --angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.glass-shimmer {
+  position: relative;
+  background: oklch(1 0 0 / 50%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid oklch(0 0 0 / 5%);
+}
+
+.dark .glass-shimmer {
+  background: oklch(0.17 0.005 260 / 50%);
+  border: 1px solid oklch(1 0 0 / 5%);
+}
+
+/* Pulse dot — animated pulsing dot for status */
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.8); opacity: 0.2; }
+}
+
+.dot-pulse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+
+/* Sound wave bars — animated bars for audio feedback */
+@keyframes sound-bar {
+  0%, 100% { height: 4px; }
+  50% { height: 16px; }
+}
+
+.sound-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+}
+
+.sound-wave span {
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: sound-bar 0.8s ease-in-out infinite;
+}
+
+.sound-wave span:nth-child(1) { animation-delay: 0s; }
+.sound-wave span:nth-child(2) { animation-delay: 0.15s; }
+.sound-wave span:nth-child(3) { animation-delay: 0.3s; }
+.sound-wave span:nth-child(4) { animation-delay: 0.45s; }
+
+/* Typing dots — animated dots for loading/processing */
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.2; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+
+.typing-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: typing-dot 1.4s ease-in-out infinite;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* Aurora background — northern lights style animated background */
+@keyframes aurora {
+  0%, 100% {
+    background-position: 0% 50%;
+    opacity: 0.5;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.8;
+  }
+}
+
+.aurora-bg {
+  background: linear-gradient(
+    135deg,
+    oklch(0.55 0.15 165 / 5%),
+    oklch(0.55 0.1 260 / 5%),
+    oklch(0.55 0.18 300 / 5%),
+    oklch(0.55 0.15 165 / 5%)
+  );
+  background-size: 300% 300%;
+  animation: aurora 8s ease-in-out infinite;
+}
+
+/* Glass button — premium button style */
+.glass-btn {
+  position: relative;
+  background: oklch(1 0 0 / 60%);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid oklch(0 0 0 / 8%);
+  transition: all 0.2s ease;
+}
+
+.dark .glass-btn {
+  background: oklch(1 0 0 / 8%);
+  border: 1px solid oklch(1 0 0 / 10%);
+}
+
+.glass-btn:hover {
+  background: oklch(1 0 0 / 75%);
+  border-color: oklch(0 0 0 / 12%);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 6%);
+}
+
+.dark .glass-btn:hover {
+  background: oklch(1 0 0 / 12%);
+  border-color: oklch(1 0 0 / 15%);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 20%);
+}
+
+/* Fade in scale — entrance animation */
+@keyframes fade-in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in-scale {
+  animation: fade-in-scale 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Map card specific styling */
+.map-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.map-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 20px oklch(0 0 0 / 8%);
+}
+
+.dark .map-container::after {
+  box-shadow: inset 0 0 30px oklch(0 0 0 / 20%);
+}
