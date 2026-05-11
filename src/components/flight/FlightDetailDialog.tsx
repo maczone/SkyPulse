@@ -10,6 +10,9 @@ import {
 import { FlightShareButton } from './FlightShareButton';
 import { AirportWeatherBadge } from './AirportWeatherBadge';
 import { FlightStatusBadge } from './FlightStatusBadge';
+import { FlightCalendarExport } from './FlightCalendarExport';
+import { FlightProgressRing } from './ProgressRing';
+import { FlightDelayAlert } from './FlightDelayAlert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -76,8 +79,14 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
           {/* Header row */}
           <div className="flex items-start justify-between mb-5">
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-base font-bold text-primary border border-primary/10">
-                {flight.airlineCode}
+              <div className="relative">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-base font-bold text-primary border border-primary/10">
+                  {flight.airlineCode}
+                </div>
+                {/* Progress ring overlay */}
+                <div className="absolute -bottom-1 -right-1">
+                  <FlightProgressRing status={flight.status} progress={flight.progress} size={28} />
+                </div>
               </div>
               <div>
                 <h2 className="text-lg font-bold tracking-tight">{flight.flightNumber}</h2>
@@ -146,6 +155,11 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Delay Risk Alert */}
+          <div className="mb-4">
+            <FlightDelayAlert flight={flight} />
           </div>
 
           <Separator className="my-4 bg-border/30" />
@@ -223,6 +237,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
               {copied ? '已复制' : '复制信息'}
             </Button>
             <FlightShareButton flight={flight} showLabel />
+            <FlightCalendarExport flight={flight} variant="icon" size="sm" />
           </div>
           <div className="flex items-center gap-2">
             {onRefresh && (

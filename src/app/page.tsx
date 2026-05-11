@@ -31,6 +31,7 @@ import { FlightDataExport } from '@/components/flight/FlightDataExport';
 import { SearchCommandPalette } from '@/components/flight/SearchCommandPalette';
 import { FlightComparisonDialog } from '@/components/flight/FlightComparisonDialog';
 import { MobileFlightDrawer } from '@/components/flight/MobileFlightDrawer';
+import { FlightFilterBar } from '@/components/flight/FlightFilterBar';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -62,6 +63,7 @@ export default function Home() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
+  const [filteredFlights, setFilteredFlights] = useState<FlightInfo[]>([]);
   const autoRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const {
     searchedFlights,
@@ -255,6 +257,11 @@ export default function Home() {
 
   const searchedFlightList = Object.values(searchedFlights) as FlightInfo[];
 
+  // Sync filtered flights with searched flights (when no filter active)
+  React.useEffect(() => {
+    setFilteredFlights(searchedFlightList);
+  }, [searchedFlightList]);
+
   // Offer notification permission prompt on first successful search
   const notifPromptedRef = useRef(false);
   useEffect(() => {
@@ -296,14 +303,15 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background via-background to-muted/30">
-      {/* Ambient background decoration */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/[0.02] rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-teal-500/[0.02] rounded-full blur-3xl" />
+      {/* Ambient background decoration with animated gradient mesh */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10 gradient-mesh">
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/[0.03] rounded-full blur-3xl animate-float" style={{ animationDuration: '8s' }} />
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-teal-500/[0.03] rounded-full blur-3xl animate-float" style={{ animationDuration: '10s', animationDelay: '2s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-primary/[0.01] rounded-full blur-3xl animate-float" style={{ animationDuration: '12s', animationDelay: '4s' }} />
       </div>
 
       {/* Top Bar */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/70 border-b border-border/40">
+      <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/70 border-b border-border/40 animated-border-top">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
@@ -426,7 +434,7 @@ export default function Home() {
           {/* Left: Search + Results (2/3) */}
           <div className="lg:col-span-2 space-y-5">
             {/* Search Widget */}
-            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03]">
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] card-glow animated-border-top">
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-start gap-2">
                   <div className="flex-1">
@@ -448,6 +456,14 @@ export default function Home() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Filter Bar — only show when there are results */}
+            {searchedFlightList.length > 0 && (
+              <FlightFilterBar
+                flights={searchedFlightList}
+                onFilteredChange={setFilteredFlights}
+              />
+            )}
 
             {/* Loading Skeletons */}
             {isSearching && searchedFlightList.length === 0 && (
@@ -471,13 +487,13 @@ export default function Home() {
             )}
 
             {/* Flight Results */}
-            {searchedFlightList.length > 0 && (
+            {filteredFlights.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <History className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm font-medium">查询结果</span>
-                    <Badge variant="secondary" className="text-xs">{searchedFlightList.length}</Badge>
+                    <Badge variant="secondary" className="text-xs">{filteredFlights.length}{filteredFlights.length !== searchedFlightList.length ? ` / ${searchedFlightList.length}` : ''}</Badge>
                     {lastRefresh && (
                       <span className="text-[10px] text-muted-foreground/50">
                         上次刷新 {new Date(lastRefresh).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
@@ -489,7 +505,7 @@ export default function Home() {
                       flights={searchedFlightList}
                       trackedFlights={trackedFlights}
                     />
-                    {searchedFlightList.length >= 2 && (
+                    {filteredFlights.length >= 2 && (
                       <Button
                         variant={selectedForCompare.length >= 2 ? 'secondary' : 'ghost'}
                         size="sm"
@@ -519,7 +535,7 @@ export default function Home() {
                 {viewMode === 'list' ? (
                   <div className="space-y-3">
                     <AnimatePresence>
-                      {searchedFlightList.map((flight) => (
+                      {filteredFlights.map((flight) => (
                         <div key={flight.flightNumber} className="cursor-pointer" onClick={() => handleWidgetClick(flight)}>
                           <FlightCard
                             flight={flight}
@@ -533,7 +549,7 @@ export default function Home() {
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <AnimatePresence>
-                      {searchedFlightList.map((flight) => (
+                      {filteredFlights.map((flight) => (
                         <div key={flight.flightNumber} className="relative group">
                           <div className="cursor-pointer" onClick={() => handleWidgetClick(flight)}>
                             <FlightWidget flight={flight} />
@@ -637,7 +653,7 @@ export default function Home() {
                   </motion.div>
                   <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-150" />
                 </div>
-                <h3 className="mt-6 text-lg font-medium text-muted-foreground/60">输入航班号开始查询</h3>
+                <h3 className="mt-6 text-lg font-medium text-gradient">输入航班号开始查询</h3>
                 <p className="mt-2 text-sm text-muted-foreground/40">支持国内外主要航空公司航班</p>
                 <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground/30">
                   <span>CA 中国国航</span>
@@ -685,7 +701,7 @@ export default function Home() {
           {/* Right: Tracker Panel (1/3) */}
           <div className="space-y-5">
             {/* Tracked Flights */}
-            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03]">
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] card-glow">
               <CardContent className="pt-5 pb-5">
                 <FlightTrackerPanel />
               </CardContent>
@@ -808,7 +824,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
             <span className="text-gradient font-semibold text-xs">SkyPulse</span>
-            <span className="text-muted-foreground/30">v1.4.0</span>
+            <span className="text-muted-foreground/30">v1.5.0</span>
             <span className="hidden sm:inline text-muted-foreground/30">·</span>
             <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
           </div>
