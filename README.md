@@ -138,8 +138,8 @@ TrackedFlight {
 
 ```bash
 # 克隆仓库
-git clone https://github.com/your-username/skypulse.git
-cd skypulse
+git clone https://github.com/maczone/SkyPulse.git
+cd SkyPulse
 
 # 安装依赖
 bun install
