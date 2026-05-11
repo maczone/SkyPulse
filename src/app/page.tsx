@@ -50,6 +50,22 @@ const SUBSCRIBE_NOOP = () => NOOP_UNSUBSCRIBE;
 const GET_TRUE = () => true;
 const GET_FALSE = () => false;
 
+// ─── Time External Store (useSyncExternalStore) ─────────────────────────────
+let _cachedTimeISO = '';
+
+function subscribeToTime(cb: () => void) {
+  const id = setInterval(cb, 1000);
+  return () => clearInterval(id);
+}
+
+function getTimeSnapshot(): string {
+  const iso = new Date().toISOString();
+  if (iso !== _cachedTimeISO) _cachedTimeISO = iso;
+  return _cachedTimeISO;
+}
+
+const SERVER_TIME_SNAPSHOT = '';
+
 const AUTO_REFRESH_MS: Record<AutoRefreshInterval, number | null> = {
   'off': null,
   '30s': 30000,
@@ -66,7 +82,8 @@ export default function Home() {
   );
   const [viewMode, setViewMode] = useState<ViewMode>('widget');
   const [expandedFlight, setExpandedFlight] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const timeISO = useSyncExternalStore(subscribeToTime, getTimeSnapshot, () => SERVER_TIME_SNAPSHOT);
+  const currentTime = timeISO ? new Date(timeISO) : null;
   const [detailFlight, setDetailFlight] = useState<FlightInfo | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState<AutoRefreshInterval>('off');
@@ -87,11 +104,6 @@ export default function Home() {
     setTrackedFlights,
   } = useFlightStore();
   const timeline = useFlightTimeline();
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Fetch tracked flights on mount
   useEffect(() => {
@@ -386,8 +398,14 @@ export default function Home() {
 
             {/* Clock */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/30">
-              <span className="text-[10px] text-muted-foreground">{formatDate(currentTime)}</span>
-              <span className="text-xs font-mono font-medium">{formatClock(currentTime)}</span>
+              {currentTime ? (
+                <>
+                  <span className="text-[10px] text-muted-foreground">{formatDate(currentTime)}</span>
+                  <span className="text-xs font-mono font-medium">{formatClock(currentTime)}</span>
+                </>
+              ) : (
+                <span className="text-xs font-mono text-muted-foreground">--:--:--</span>
+              )}
             </div>
 
             {/* View Toggle */}

@@ -31,6 +31,39 @@ const DEFAULT_PREFS: NotificationPreferences = {
 };
 
 const STORAGE_KEY = 'skypulse_notif_prefs';
+const PREFS_EVENT = 'skypulse-prefs-change';
+
+// ─── Preferences External Store (useSyncExternalStore) ────────────────────────
+// Avoids hydration mismatch: server returns DEFAULT_PREFS, client reads localStorage.
+// React handles the transition gracefully via getServerSnapshot.
+
+let _cachedPrefsRaw = '';
+let _cachedPrefsResult: NotificationPreferences = DEFAULT_PREFS;
+Object.freeze(_cachedPrefsResult);
+
+function subscribeToPrefs(cb: () => void) {
+  window.addEventListener(PREFS_EVENT, cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    window.removeEventListener(PREFS_EVENT, cb);
+    window.removeEventListener('storage', cb);
+  };
+}
+
+function getPrefsSnapshot(): NotificationPreferences {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw !== _cachedPrefsRaw) {
+      _cachedPrefsRaw = raw ?? '';
+      _cachedPrefsResult = raw
+        ? Object.freeze({ ...DEFAULT_PREFS, ...JSON.parse(raw) })
+        : DEFAULT_PREFS;
+    }
+  } catch { /* ignore */ }
+  return _cachedPrefsResult;
+}
+
+const SERVER_PREFS_SNAPSHOT = DEFAULT_PREFS;
 
 // ─── Utility Functions ───────────────────────────────────────────────────────
 
@@ -48,6 +81,8 @@ export function loadPreferences(): NotificationPreferences {
 export function savePreferences(prefs: NotificationPreferences): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  _cachedPrefsRaw = ''; // Invalidate cache so next getPrefsSnapshot re-reads
+  window.dispatchEvent(new Event(PREFS_EVENT));
 }
 
 export function getNotificationPermission(): NotificationPermission {
@@ -237,8 +272,7 @@ const _getTrue = () => true;
 const _getFalse = () => false;
 
 export function FlightNotificationCenter() {
-  const [prefs, setPrefs] = useState<NotificationPreferences>(() => loadPreferences());
-  // Initialize to 'default' to avoid hydration mismatch (server returns 'denied', client often returns 'default')
+  const prefs = useSyncExternalStore(subscribeToPrefs, getPrefsSnapshot, () => SERVER_PREFS_SNAPSHOT);
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [open, setOpen] = useState(false);
   const mounted = useSyncExternalStore(_subscribeNoop, _getTrue, _getFalse);
@@ -247,19 +281,19 @@ export function FlightNotificationCenter() {
     const result = await requestNotificationPermission();
     setPermission(result);
     if (result === 'granted') {
-      const updated = { ...prefs, enabled: true };
-      setPrefs(updated);
-      savePreferences(updated);
+      const currentPrefs = getPrefsSnapshot();
+      const updated = { ...currentPrefs, enabled: true };
+      savePreferences(updated); // Dispatches PREFS_EVENT → triggers re-render
     }
-  }, [prefs]);
+  }, []);
 
   const updatePref = useCallback(
     <K extends keyof NotificationPreferences>(key: K, value: NotificationPreferences[K]) => {
-      const updated = { ...prefs, [key]: value };
-      setPrefs(updated);
-      savePreferences(updated);
+      const currentPrefs = getPrefsSnapshot();
+      const updated = { ...currentPrefs, [key]: value };
+      savePreferences(updated); // Dispatches PREFS_EVENT → triggers re-render
     },
-    [prefs]
+    []
   );
 
   const handleMasterToggle = useCallback(
@@ -274,16 +308,18 @@ export function FlightNotificationCenter() {
     [permission, updatePref]
   );
 
-  // Re-check permission when popover opens
+  // Re-read permission when popover opens; prefs auto-sync via storage event
   const handleOpenChange = useCallback((isOpen: boolean) => {
     setOpen(isOpen);
     if (isOpen) {
       setPermission(getNotificationPermission());
-      setPrefs(loadPreferences());
+      // Force prefs re-read in case another tab changed them
+      _cachedPrefsRaw = '';
+      window.dispatchEvent(new Event(PREFS_EVENT));
     }
   }, []);
 
-  const BellIcon = prefs.enabled ? BellRing : Bell;
+  const BellIcon = mounted && prefs.enabled ? BellRing : Bell;
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>

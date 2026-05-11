@@ -724,3 +724,39 @@ Stage Summary:
 - ✅ 所有 effect 中 setState 已移除（改用 useSyncExternalStore）
 - ✅ 自定义错误边界已添加
 - ✅ 浏览器测试通过
+
+---
+Task ID: fix-hydration-mismatch-v2
+Agent: Main Developer
+Task: 修复客户端水合错误 "Application error: a client-side exception has occurred"
+
+Work Log:
+- 使用 Explore agent 全面扫描 95 个文件，找出所有 SSR/CSR 水合不匹配源
+- 发现 3 个 P0 问题和 2 个 P1 问题
+
+P0 修复:
+1. **page.tsx** — `useState(new Date())` 在 SSR/CSR 产生不同时间值
+   - 改用 `useSyncExternalStore` + 模块级缓存时间 ISO 字符串
+   - 服务端返回空字符串，客户端返回实际时间
+2. **FlightWidget.tsx** — 同样的 `useState(new Date())` 问题
+   - 同样改用 `useSyncExternalStore` 时间外部存储
+   - `getTimeRemaining()` 添加 null 检查
+3. **FlightNotificationCenter.tsx** — `loadPreferences()` 从 localStorage 读取
+   导致 BellIcon 在服务端/客户端渲染不同 SVG
+   - 创建 prefs 外部存储：`subscribeToPrefs` + `getPrefsSnapshot` + `SERVER_PREFS_SNAPSHOT`
+   - `savePreferences()` 现在触发 `skypulse-prefs-change` 事件
+   - BellIcon 条件渲染守卫：`mounted && prefs.enabled ? BellRing : Bell`
+
+lint 修复:
+- `setCurrentTime(new Date())` 在 useEffect 中直接调用 → 改用 useSyncExternalStore
+- `setPrefs(loadPreferences())` 在 useEffect 中直接调用 → 改用 useSyncExternalStore
+
+验证:
+- bun run lint: 0 errors, 0 warnings
+- next build: 编译成功，8 个路由
+- next start: HTTP 200
+
+Stage Summary:
+- 根因：多个组件在 SSR 和 CSR 之间产生不同的渲染输出
+- 3 个 P0 问题全部使用 useSyncExternalStore 重写，符合 React 19 最佳实践
+- 服务器已重新构建并启动

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import type { FlightInfo } from '@/types/flight';
 import { statusLabels, statusDotColors, getAirlineBrand } from '@/types/flight';
@@ -15,15 +15,27 @@ interface FlightWidgetProps {
   isCompact?: boolean;
 }
 
+// ─── Time External Store (useSyncExternalStore) ─────────────────────────────
+let _cachedTimeISO = '';
+
+function subscribeToTime(cb: () => void) {
+  const id = setInterval(cb, 1000);
+  return () => clearInterval(id);
+}
+
+function getTimeSnapshot(): string {
+  const iso = new Date().toISOString();
+  if (iso !== _cachedTimeISO) _cachedTimeISO = iso;
+  return _cachedTimeISO;
+}
+
+const SERVER_TIME_SNAPSHOT = '';
+
 export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: FlightWidgetProps) {
   const brand = getAirlineBrand(flight.airlineCode);
   const countryFlags: Record<string, string> = { CN: '🇨🇳', HK: '🇭🇰', SG: '🇸🇬', TH: '🇹🇭', JP: '🇯🇵', KR: '🇰🇷', US: '🇺🇸' };
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const timeISO = useSyncExternalStore(subscribeToTime, getTimeSnapshot, () => SERVER_TIME_SNAPSHOT);
+  const currentTime = timeISO ? new Date(timeISO) : null;
 
   const formatTime = (dateStr?: string) => {
     if (!dateStr) return '--:--';
@@ -41,7 +53,7 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
 
   // Calculate time remaining
   const getTimeRemaining = () => {
-    if (isComplete || !flight.scheduledArrival) return null;
+    if (!currentTime || isComplete || !flight.scheduledArrival) return null;
     try {
       const arrTime = new Date(flight.scheduledArrival).getTime();
       const diff = arrTime - currentTime.getTime();
@@ -142,7 +154,7 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
         {/* Current Time */}
         <div className="text-center mt-2">
           <span className="text-[10px] text-muted-foreground/60 font-mono">
-            {currentTime.toLocaleTimeString('zh-CN')}
+            {currentTime ? currentTime.toLocaleTimeString('zh-CN') : '--:--:--'}
           </span>
         </div>
       </div>
