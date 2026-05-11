@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useEffect, useCallback } from 'react';
-import { Bell, BellOff, Trash2, Plane, RefreshCw } from 'lucide-react';
+import { Bell, Trash2, Plane, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { FlightCard } from './FlightCard';
 import { useFlightStore } from '@/store/flight-store';
 import { statusLabels, statusDotColors } from '@/types/flight';
-import type { FlightInfo, TrackedFlightData } from '@/types/flight';
+import type { TrackedFlightData } from '@/types/flight';
 
 export function FlightTrackerPanel() {
   const { trackedFlights, setTrackedFlights, removeTrackedFlight } = useFlightStore();
@@ -53,19 +51,6 @@ export function FlightTrackerPanel() {
     // Re-fetch after a short delay
     setTimeout(fetchTrackedFlights, 1000);
   };
-
-  const convertToFlightInfo = (tf: TrackedFlightData): FlightInfo => ({
-    flightNumber: tf.flightNumber,
-    airline: tf.airline || '',
-    airlineCode: tf.flightNumber.match(/^([A-Z]{2})/)?.[1] || '',
-    departure: { code: tf.departure, name: tf.departure, city: tf.departure },
-    arrival: { code: tf.arrival, name: tf.arrival, city: tf.arrival },
-    scheduledDeparture: tf.departureTime || '',
-    scheduledArrival: tf.arrivalTime || '',
-    status: (tf.status as FlightInfo['status']) || 'unknown',
-    progress: 0,
-    date: tf.date,
-  });
 
   if (trackedFlights.length === 0) {
     return (

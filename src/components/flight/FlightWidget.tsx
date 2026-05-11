@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon, Cloud, CloudRain, CloudSnow, CloudLightning, Wind, Droplets } from 'lucide-react';
+import { motion } from 'framer-motion';
 import type { FlightInfo } from '@/types/flight';
 import { statusLabels, statusDotColors } from '@/types/flight';
 import { FlightProgress } from './FlightProgress';
