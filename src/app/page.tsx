@@ -28,6 +28,7 @@ import { FlightStatistics } from '@/components/flight/FlightStatistics';
 import { FlightSkeleton, FlightWidgetSkeleton } from '@/components/flight/FlightSkeleton';
 import { useKeyboardShortcuts, KeyboardShortcutsHelp } from '@/components/flight/KeyboardShortcuts';
 import { FlightDataExport } from '@/components/flight/FlightDataExport';
+import { SearchCommandPalette } from '@/components/flight/SearchCommandPalette';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -56,6 +57,7 @@ export default function Home() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState<AutoRefreshInterval>('off');
   const [lastRefresh, setLastRefresh] = useState<number | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const autoRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const {
     searchedFlights,
@@ -190,12 +192,22 @@ export default function Home() {
   }, [autoRefresh, refreshAllFlights]);
 
   // Keyboard shortcuts (must be after refreshAllFlights definition)
+  const handlePaletteSelect = useCallback((flightNumber: string) => {
+    // Dispatch custom event for FlightSearchWidget to pick up
+    window.dispatchEvent(new CustomEvent('skypulse-palette-search', { detail: flightNumber }));
+  }, []);
+
   useKeyboardShortcuts({
     onFocusSearch: () => {
-      const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null;
-      if (input) input.focus();
+      setCommandPaletteOpen(true);
     },
-    onClose: () => setDetailOpen(false),
+    onClose: () => {
+      if (commandPaletteOpen) {
+        setCommandPaletteOpen(false);
+      } else {
+        setDetailOpen(false);
+      }
+    },
     onRefreshAll: refreshAllFlights,
     onSwitchWidget: () => setViewMode('widget'),
     onSwitchList: () => setViewMode('list'),
@@ -782,6 +794,18 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {/* Search Command Palette */}
+      <SearchCommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={(open) => {
+          setCommandPaletteOpen(open);
+          // If palette is closing via Escape, also close detail dialog
+          if (!open) setDetailOpen(false);
+        }}
+        searchedFlights={searchedFlights}
+        onSelectFlight={handlePaletteSelect}
+      />
 
       {/* Flight Detail Dialog */}
       <FlightDetailDialog

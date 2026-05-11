@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useFlightStore } from '@/store/flight-store';
 import { statusLabels, statusDotColors } from '@/types/flight';
 import type { TrackedFlightData } from '@/types/flight';
+import { FlightNoteEditor } from './FlightNoteEditor';
 
 export function FlightTrackerPanel() {
   const { trackedFlights, setTrackedFlights, removeTrackedFlight } = useFlightStore();
@@ -52,6 +53,24 @@ export function FlightTrackerPanel() {
     setTimeout(fetchTrackedFlights, 1000);
   };
 
+  const handleSaveNote = async (id: string, note: string) => {
+    try {
+      await fetch(`/api/flights/track?id=${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note }),
+      });
+      // Update local store
+      setTrackedFlights(
+        trackedFlights.map((f: TrackedFlightData) =>
+          f.id === id ? { ...f, note } : f
+        )
+      );
+    } catch (e) {
+      console.error('Failed to save note:', e);
+    }
+  };
+
   if (trackedFlights.length === 0) {
     return (
       <div className="text-center py-8">
@@ -91,32 +110,42 @@ export function FlightTrackerPanel() {
           return (
             <div
               key={flight.id}
-              className="group flex items-center gap-3 p-3 rounded-xl bg-card/60 backdrop-blur-sm border border-border/40 hover:bg-card/80 hover:border-border/60 transition-all"
+              className="group flex flex-col gap-1 p-3 rounded-xl bg-card/60 backdrop-blur-sm border border-border/40 hover:bg-card/80 hover:border-border/60 transition-all"
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={`h-2 w-2 rounded-full ${dotColor} ${flight.status === 'in_flight' ? 'animate-pulse' : ''} flex-shrink-0`} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{flight.flightNumber}</span>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0">{label}</Badge>
-                  </div>
-                  <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                    <span>{flight.departure}</span>
-                    <span className="text-muted-foreground/50">→</span>
-                    <span>{flight.arrival}</span>
-                    <span className="text-muted-foreground/50">|</span>
-                    <span>{flight.date}</span>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className={`h-2 w-2 rounded-full ${dotColor} ${flight.status === 'in_flight' ? 'animate-pulse' : ''} flex-shrink-0`} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">{flight.flightNumber}</span>
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">{label}</Badge>
+                    </div>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                      <span>{flight.departure}</span>
+                      <span className="text-muted-foreground/50">→</span>
+                      <span>{flight.arrival}</span>
+                      <span className="text-muted-foreground/50">|</span>
+                      <span>{flight.date}</span>
+                    </div>
                   </div>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive flex-shrink-0"
+                  onClick={() => handleRemove(flight.id!)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                onClick={() => handleRemove(flight.id!)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+              {/* Note Editor */}
+              <div className="pl-5">
+                <FlightNoteEditor
+                  flightId={flight.id!}
+                  initialNote={flight.note || ''}
+                  onSave={handleSaveNote}
+                />
+              </div>
             </div>
           );
         })}

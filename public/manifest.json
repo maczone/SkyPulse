@@ -1,0 +1,29 @@
+{
+  "name": "SkyPulse - 航班实时追踪",
+  "short_name": "SkyPulse",
+  "description": "航班实时状态追踪工具 - 查询、追踪、通知",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3760a0",
+  "orientation": "portrait-primary",
+  "categories": ["travel", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

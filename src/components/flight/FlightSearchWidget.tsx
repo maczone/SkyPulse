@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Search, Plane, Calendar, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,27 @@ export function FlightSearchWidget() {
       setSearching(false);
     }
   }, [setSearching, addSearchedFlight, setSearchError]);
+
+  const performSearchRef = useRef(performSearch);
+
+  // Keep ref in sync with latest performSearch
+  useEffect(() => {
+    performSearchRef.current = performSearch;
+  }, [performSearch]);
+
+  // Listen for palette-triggered search events
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent<string>;
+      const flightNumber = ce.detail;
+      if (flightNumber) {
+        setQuery(flightNumber);
+        performSearchRef.current(flightNumber, date);
+      }
+    };
+    window.addEventListener('skypulse-palette-search', handler);
+    return () => window.removeEventListener('skypulse-palette-search', handler);
+  }, [date]);
 
   const handleSearch = useCallback(async () => {
     await performSearch(query, date);

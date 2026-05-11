@@ -7,6 +7,7 @@ import {
   ArrowRightLeft, Info, Bell, BellOff,
   Copy, CheckCheck
 } from 'lucide-react';
+import { FlightShareButton } from './FlightShareButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -210,15 +211,18 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
 
         {/* Action Bar */}
         <div className="flex items-center justify-between px-5 py-3 bg-muted/30 border-t border-border/20">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground"
-            onClick={handleCopy}
-          >
-            {copied ? <CheckCheck className="h-3.5 w-3.5 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
-            {copied ? '已复制' : '复制信息'}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground"
+              onClick={handleCopy}
+            >
+              {copied ? <CheckCheck className="h-3.5 w-3.5 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
+              {copied ? '已复制' : '复制信息'}
+            </Button>
+            <FlightShareButton flight={flight} showLabel />
+          </div>
           <div className="flex items-center gap-2">
             {onRefresh && (
               <Button

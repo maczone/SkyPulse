@@ -54,6 +54,37 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// PATCH update a tracked flight's note
+export async function PATCH(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: '缺少航班ID' },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+    const { note } = body;
+
+    await db.trackedFlight.update({
+      where: { id },
+      data: { note: note || null },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Failed to update tracked flight note:', error);
+    return NextResponse.json(
+      { success: false, error: '更新备注失败' },
+      { status: 500 }
+    );
+  }
+}
+
 // DELETE a tracked flight
 export async function DELETE(request: NextRequest) {
   try {

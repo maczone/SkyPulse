@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import type { FlightInfo } from '@/types/flight';
 import { statusLabels, statusDotColors } from '@/types/flight';
 import { FlightProgress } from './FlightProgress';
+import { FlightShareButton } from './FlightShareButton';
 
 interface FlightWidgetProps {
   flight: FlightInfo;
@@ -73,7 +74,7 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.3 }}
-      className={`relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br ${bgGradient} backdrop-blur-xl shadow-lg`}
+      className={`group/flight relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br ${bgGradient} backdrop-blur-xl shadow-lg`}
       onClick={onExpand}
     >
       {/* Subtle animated background for in-flight */}
@@ -88,6 +89,11 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
       )}
 
       <div className="relative p-4">
+        {/* Share button overlay */}
+        <div className="absolute top-2.5 right-2.5 opacity-0 group-hover/flight:opacity-100 transition-opacity z-10" onClick={(e) => e.stopPropagation()}>
+          <FlightShareButton flight={flight} />
+        </div>
+
         {/* Widget Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">

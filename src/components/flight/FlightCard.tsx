@@ -13,6 +13,7 @@ import {
 import { type FlightInfo, statusLabels, statusColors, statusDotColors } from '@/types/flight';
 import { useFlightStore } from '@/store/flight-store';
 import { FlightProgress } from './FlightProgress';
+import { FlightShareButton } from './FlightShareButton';
 
 interface FlightCardProps {
   flight: FlightInfo;
@@ -81,6 +82,14 @@ export function FlightCard({ flight, isDetailView = false, onRefresh }: FlightCa
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{flight.isFavorite ? '取消收藏' : '收藏航班'}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                  <FlightShareButton flight={flight} />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>分享航班</TooltipContent>
             </Tooltip>
           </div>
         </div>
