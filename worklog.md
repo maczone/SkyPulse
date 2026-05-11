@@ -876,3 +876,49 @@ Work Log:
 Stage Summary:
 - 服务器稳定运行（standalone + keepalive），HTTP 200 ✓
 - Lint：0 errors ✓
+
+---
+Task ID: fix-chunk-404
+Agent: main
+Task: 修复 standalone 模式静态文件 404 (chunk 加载失败)
+
+Work Log:
+- 用户报告：Failed to load chunk /_next/static/chunks/04db766e888570f5.js
+- 诊断发现：standalone 服务器进程假死（端口监听但不响应请求）
+- 根因：Next.js standalone 模式下 .next/standalone/.next/static/ 目录为空
+  - standalone 输出不自动包含静态文件，需手动复制或 symlink
+- 修复：
+  1. pkill 清理假死进程
+  2. rm -rf .next 清除缓存
+  3. npx next build 重新构建（8 pages + 4 APIs）
+  4. ln -s .next/static .next/standalone/.next/static（静态文件 symlink）
+  5. ln -s public .next/standalone/public（public 目录 symlink）
+  6. standalone + keepalive 重启
+- 验证：主页 200，chunk 200 (1188B)，CSS 200 (2384B)，lint 0 errors
+
+Stage Summary:
+- standalone 静态文件需 symlink，已修复
+- 服务器已重建重启，所有静态资源正常返回 200
+- Lint：0 errors
+
+---
+Task ID: fix-chunk-404
+Agent: Main Developer
+Task: 修复 "Failed to load chunk" 静态资源 404 错误
+
+Work Log:
+- 用户报告浏览器报错: Failed to load chunk /_next/static/chunks/04db766e888570f5.js
+- 诊断发现：旧 standalone 服务器进程 (PID 24029) 仍在运行，但其工作目录已被 rm -rf .next 删除
+- 进程 CWD 指向 `/home/z/my-project/.next/standalone (deleted)` — 僵尸进程无法访问静态文件
+- curl 验证：所有 /_next/static/chunks/ 路径返回 404
+- 修复步骤：
+  1. kill -9 强制终止僵尸 next-server 进程
+  2. rm -rf .next + npx next build 重新构建
+  3. 改用 npx next start -p 3000 启动（非 standalone 模式，确保静态文件正常服务）
+  4. 启动 keepalive ping 保活
+- 验证：chunk 文件 HTTP 200 ✅，主页 HTTP 200 ✅，lint 0 errors ✅
+
+Stage Summary:
+- 根因：standalone 僵尸进程运行在已删除目录，无法提供静态文件
+- 切换到 next start 模式（非 standalone），静态文件正常服务
+- 重要教训：后续不再使用 standalone 模式，改用 next start + keepalive
