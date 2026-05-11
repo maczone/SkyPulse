@@ -992,3 +992,23 @@ Stage Summary:
 - 修复：Providers.tsx client component + 空状态 mounted 门控
 - SSR HTML 零 framer-motion 内联样式注入
 - 服务器运行中，待用户验证
+
+---
+Task ID: 142572
+Agent: main (cron)
+Task: 检查服务器状态、运行 lint、修复错误、重启
+
+Work Log:
+- curl localhost:3000 → HTTP 200，服务器运行正常
+- bun run lint → 1 error: page.tsx:336 JSX div 无对应关闭标签
+- 修复1: page.tsx:336 — TooltipTrigger 内的 div 缺少 </div> 关闭标签
+- 修复2: page.tsx — ThemeAccentPicker 改为 named import（{ ThemeAccentPicker }）
+- 修复3: page.tsx — OnboardingOverlay 改为 named import（{ OnboardingOverlay }）
+- npx next build：编译成功（8 pages + 4 APIs）
+- npx next start -p 3000 + keepalive 重启，HTTP 200 确认
+- bun run lint：0 errors（修复后验证）
+
+Stage Summary:
+- 修复 3 个问题（1 个 JSX 结构错误 + 2 个 import 错误）
+- 服务器稳定运行，HTTP 200 ✓
+- Lint：0 errors ✓

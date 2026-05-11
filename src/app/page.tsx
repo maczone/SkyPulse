@@ -21,8 +21,8 @@ import { FlightTimeline, useFlightTimeline } from '@/components/flight/FlightTim
 import { FlightSkeleton, FlightWidgetSkeleton } from '@/components/flight/FlightSkeleton';
 import { useKeyboardShortcuts, KeyboardShortcutsHelp } from '@/components/flight/KeyboardShortcuts';
 import { ScrollingFlightTicker } from '@/components/flight/ScrollingFlightTicker';
-import OnboardingOverlay from '@/components/flight/OnboardingOverlay';
-import ThemeAccentPicker from '@/components/flight/ThemeAccentPicker';
+import { OnboardingOverlay } from '@/components/flight/OnboardingOverlay';
+import { ThemeAccentPicker } from '@/components/flight/ThemeAccentPicker';
 
 // Dynamic imports with ssr: false — prevents all hydration issues from sub-components
 const FlightSearchWidget = dynamic(() => import('@/components/flight/FlightSearchWidget'), { ssr: false });
@@ -333,7 +333,7 @@ export default function Home() {
             <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] hidden lg:block"><CardContent className="pt-5 pb-5"><div><div className="text-sm font-medium">常用机场</div><div className="text-[10px] text-muted-foreground mt-0.5">点击搜索相关航班</div></div><div className="space-y-1.5 mt-3">
               {[{ code: 'PEK', name: '北京首都', flight: 'CA1234' }, { code: 'PVG', name: '上海浦东', flight: 'MU5101' }, { code: 'CAN', name: '广州白云', flight: 'CZ3101' }].map((airport) => {
                 const flightCount = searchedFlightList.filter(f => f.departure.code === airport.code || f.arrival.code === airport.code).length;
-                return (<TooltipProvider key={airport.code} delayDuration={300}><Tooltip><TooltipTrigger asChild><div className="flex items-center justify-between p-2 rounded-lg border-l-[3px] border-l-teal-500/50 hover:bg-muted/40 hover-lift cursor-pointer transition-all duration-200 group" onClick={() => { const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null; if (input) { input.value = airport.flight; input.focus(); } }}><div className="flex items-center gap-2.5"><div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center"><PlaneTakeoff className="h-3.5 w-3.5 text-primary/70 group-hover:text-primary transition-colors" /></div><div className="min-w-0"><div className="text-xs font-medium truncate">{airport.code}</div></div></div></TooltipTrigger><TooltipContent><span>{airport.name} - {airport.code}</span></TooltipContent></Tooltip></TooltipProvider>);
+                return (<TooltipProvider key={airport.code} delayDuration={300}><Tooltip><TooltipTrigger asChild><div className="flex items-center justify-between p-2 rounded-lg border-l-[3px] border-l-teal-500/50 hover:bg-muted/40 hover-lift cursor-pointer transition-all duration-200 group" onClick={() => { const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null; if (input) { input.value = airport.flight; input.focus(); } }}><div className="flex items-center gap-2.5"><div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center"><PlaneTakeoff className="h-3.5 w-3.5 text-primary/70 group-hover:text-primary transition-colors" /></div><div className="min-w-0"><div className="text-xs font-medium truncate">{airport.code}</div></div></div></div></TooltipTrigger><TooltipContent><span>{airport.name} - {airport.code}</span></TooltipContent></Tooltip></TooltipProvider>);
               })}
             </div></CardContent></Card>
           </div>
