@@ -760,3 +760,21 @@ Stage Summary:
 - 根因：多个组件在 SSR 和 CSR 之间产生不同的渲染输出
 - 3 个 P0 问题全部使用 useSyncExternalStore 重写，符合 React 19 最佳实践
 - 服务器已重新构建并启动
+
+---
+Task ID: 142521
+Agent: main (cron)
+Task: 检查服务器状态，必要时重启，运行 lint
+
+Work Log:
+- 检查 dev.log：上次是 next start（非 standalone），已被 sandbox 回收
+- curl localhost:3000 返回 000（连接失败），服务器已停止
+- 清理所有残留进程（next dev, chrome, standalone, keepalive）
+- 以 standalone 模式重启：node .next/standalone/server.js + keepalive 循环 + curl 保活
+- 重启后 HTTP 200 确认
+- 运行 bun run lint：0 errors
+
+Stage Summary:
+- 服务器已恢复运行（standalone 模式 + keepalive），HTTP 200 ✓
+- Lint：0 errors ✓
+- 客户端水合异常（Application error: client-side exception）仍未解决，需进一步排查
