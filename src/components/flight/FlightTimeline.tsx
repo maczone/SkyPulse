@@ -133,13 +133,18 @@ export const timelineEmitter = new TimelineEmitter();
 const SERVER_SNAPSHOT: TimelineEvent[] = [];
 Object.freeze(SERVER_SNAPSHOT);
 
+// Module-level stable callbacks for useSyncExternalStore
+const subscribeTimeline = (cb: Listener) => timelineEmitter.subscribe(cb);
+const getTimelineSnapshot = () => timelineEmitter.getSnapshot();
+const getTimelineServerSnapshot = () => SERVER_SNAPSHOT;
+
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useFlightTimeline() {
   const events = useSyncExternalStore(
-    (cb) => timelineEmitter.subscribe(cb),
-    () => timelineEmitter.getSnapshot(),
-    () => SERVER_SNAPSHOT
+    subscribeTimeline,
+    getTimelineSnapshot,
+    getTimelineServerSnapshot
   );
 
   const addSearched = useCallback((flightNumber: string) => {

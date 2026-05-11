@@ -23,6 +23,27 @@ function subscribeToStorageChange(cb: () => void) {
   };
 }
 
+// Cached snapshot to avoid infinite loop in useSyncExternalStore
+let _cachedRecentRaw: string | null = null;
+let _cachedRecentResult: string[] = EMPTY_RECENT;
+
+function getRecentSearches(): string[] {
+  if (typeof window === 'undefined') return EMPTY_RECENT;
+  try {
+    const raw = localStorage.getItem('skypulse-search-history');
+    if (raw === _cachedRecentRaw) return _cachedRecentResult;
+    _cachedRecentRaw = raw;
+    _cachedRecentResult = raw
+      ? (JSON.parse(raw) as { flightNumber: string }[]).map((item) => item.flightNumber)
+      : EMPTY_RECENT;
+    return _cachedRecentResult;
+  } catch {
+    _cachedRecentRaw = null;
+    _cachedRecentResult = EMPTY_RECENT;
+    return EMPTY_RECENT;
+  }
+}
+
 export function FlightSearchWidget() {
   const [query, setQuery] = useState('');
   const [date, setDate] = useState('');
@@ -37,19 +58,6 @@ export function FlightSearchWidget() {
     getRecentSearches,
     () => EMPTY_RECENT,
   );
-
-  function getRecentSearches(): string[] {
-    try {
-      const raw = localStorage.getItem('skypulse-search-history');
-      if (raw) {
-        const items = JSON.parse(raw) as { flightNumber: string }[];
-        return items.map((item) => item.flightNumber);
-      }
-    } catch {
-      // ignore
-    }
-    return [];
-  }
 
   const { isSearching, setSearching, addSearchedFlight, setSearchError, searchedFlights } = useFlightStore();
 

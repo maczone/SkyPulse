@@ -809,3 +809,27 @@ Work Log:
 Stage Summary:
 - 服务器稳定运行（standalone + keepalive），HTTP 200 ✓
 - Lint：0 errors ✓
+
+---
+Task ID: client-side-fix
+Agent: main
+Task: 修复客户端 "Something went wrong" 错误
+
+Work Log:
+- 用户报告：预览短暂显示界面后出现 "Something went wrong"
+- 排查所有 8 个使用 useSyncExternalStore 的组件
+- 排查所有使用浏览器 API 的组件
+- 定位根因：FlightSearchWidget.tsx 中 getRecentSearches() 在 localStorage 为空时每次返回新 [] 引用
+- useSyncExternalStore 使用 Object.is 比较快照，新引用 → 无限渲染循环 → React 抛出 Maximum update depth exceeded
+- 修复1：FlightSearchWidget.tsx - 将 getRecentSearches 提取为模块级函数并添加缓存机制（同 SearchHistoryPanel 模式）
+- 修复2：FlightTimeline.tsx - 将 useSyncExternalStore 回调提取为模块级稳定引用
+- 修复3：error.tsx - 增强错误日志输出（null safety + 更详细的 console.error）
+- bun run lint：0 errors
+- next build：成功（8 pages + 4 APIs）
+- standalone 重启：HTTP 200 确认
+
+Stage Summary:
+- 根因：FlightSearchWidget.getRecentSearches 返回不稳定 [] 引用 → useSyncExternalStore 无限循环
+- 修复了 3 个文件
+- 已重新构建并部署 standalone 模式
+- 待用户验证预览是否恢复正常

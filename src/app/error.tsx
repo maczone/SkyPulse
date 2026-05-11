@@ -9,12 +9,15 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  console.error('[ErrorBoundary]', error);
+  // Log full error details for debugging
+  console.error('[ErrorBoundary] Caught error:', error?.message);
+  console.error('[ErrorBoundary] Stack:', error?.stack);
+  console.error('[ErrorBoundary] Digest:', error?.digest);
 
   const errorInfo = [
-    'Message: ' + error.message,
-    'Digest: ' + (error.digest || 'none'),
-    'Stack: ' + (error.stack || 'none'),
+    'Message: ' + (error?.message || 'unknown'),
+    'Digest: ' + (error?.digest || 'none'),
+    'Stack: ' + (error?.stack || 'none'),
   ].join('\n');
 
   return (
