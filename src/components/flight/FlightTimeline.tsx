@@ -39,7 +39,7 @@ const MAX_EVENTS = 50;
 type Listener = () => void;
 
 class TimelineEmitter {
-  private events: TimelineEvent[] = [];
+  private events: TimelineEvent[] = Object.freeze([] as TimelineEvent[]);
   private listeners: Set<Listener> = new Set();
 
   subscribe(listener: Listener): () => void {

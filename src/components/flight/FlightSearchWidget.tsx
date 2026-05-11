@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Search, Plane, Calendar, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,13 +10,35 @@ import { popularFlights } from '@/types/flight';
 import { SearchHistoryPanel, addHistoryItem } from '@/components/flight/SearchHistoryPanel';
 import { FlightSearchAutocomplete } from '@/components/flight/FlightSearchAutocomplete';
 
+// Module-level stable references for useSyncExternalStore
+const EMPTY_RECENT: string[] = [];
+Object.freeze(EMPTY_RECENT);
+const NOOP_UNSUB = () => {};
+function subscribeToStorageChange(cb: () => void) {
+  window.addEventListener('skypulse-history-update', cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    window.removeEventListener('skypulse-history-update', cb);
+    window.removeEventListener('storage', cb);
+  };
+}
+
 export function FlightSearchWidget() {
   const [query, setQuery] = useState('');
   const [date, setDate] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
-  const [recentSearches] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return [];
+  // Initialize as empty array on both server and client to avoid hydration mismatch.
+  // Populate from localStorage using useSyncExternalStore (React 19 lint-safe)
+  const recentInitRef = useRef(false);
+
+  const recentSearches = useSyncExternalStore(
+    subscribeToStorageChange,
+    getRecentSearches,
+    () => EMPTY_RECENT,
+  );
+
+  function getRecentSearches(): string[] {
     try {
       const raw = localStorage.getItem('skypulse-search-history');
       if (raw) {
@@ -24,10 +46,11 @@ export function FlightSearchWidget() {
         return items.map((item) => item.flightNumber);
       }
     } catch {
-      // ignore parse errors
+      // ignore
     }
     return [];
-  });
+  }
+
   const { isSearching, setSearching, addSearchedFlight, setSearchError, searchedFlights } = useFlightStore();
 
   const performSearch = useCallback(async (flightNumber: string, dateVal?: string) => {

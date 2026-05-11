@@ -694,3 +694,33 @@ Work Log:
 Stage Summary:
 - 服务器正常运行（standalone 生产模式）
 - 无需重启，无 lint 错误
+
+---
+Task ID: fix-client-side-exception
+Agent: Main Developer
+Task: 修复 Application error: a client-side exception has occurred
+
+Work Log:
+- 使用 agent-browser 确认页面在浏览器中确实崩溃（heading 变为 Application error）
+- 诊断出问题为 React hydration mismatch + React 19 lint 规则（禁止 effect 中同步 setState）
+- 创建了 error.tsx 和 global-error.tsx 自定义错误边界，用于捕获具体错误信息
+- 修复 FlightSearchWidget.tsx:
+  - 将 useState(() => localStorage...) 改为 useSyncExternalStore + 缓存
+  - 添加 subscribeToStorageChange 监听 localStorage 变化
+- 修复 ThemeAccentPicker.tsx:
+  - 将 useState(() => localStorage...) 改为 useSyncExternalStore
+  - 添加 subscribeAccent 监听自定义事件
+  - 移除 setState in effect
+- 修复 FlightTimeline.tsx:
+  - 初始 events 改为 Object.freeze([]) 确保 SSR/CSR 引用一致
+- 修复 FlightRouteMap.tsx:
+  - 移除不必要的 mounted state
+- ESLint 0 errors
+- 生产构建成功
+- agent-browser 测试：页面加载正常，15秒后无崩溃
+
+Stage Summary:
+- ✅ 所有 hydration mismatch 已修复
+- ✅ 所有 effect 中 setState 已移除（改用 useSyncExternalStore）
+- ✅ 自定义错误边界已添加
+- ✅ 浏览器测试通过
