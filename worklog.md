@@ -939,3 +939,56 @@ Stage Summary:
 - 服务器稳定运行（next start + keepalive），HTTP 200 ✓
 - Lint：0 errors ✓
 - Turbopack chunk 加载失败已自愈（文件存在且有效）
+
+---
+Task ID: hydration-fix-v3
+Agent: Main Developer
+Task: 修复客户端水合异常 "Something went wrong" — 第三轮根因修复
+
+Work Log:
+
+用户确认问题仍存在：页面短暂显示后出现 "Something went wrong" 错误。
+使用 Explore agent 对全部 99 个 .tsx 文件进行全面水合不匹配审计。
+
+### 根因分析
+
+前两轮修复解决了 useSyncExternalStore 和 mounted state 问题，但遗漏了**系统性根因**：
+1. **LazyMotion 在 Server Component 中**（layout.tsx）— framer-motion SSR 渲染路径与客户端 hydration 路径不同
+2. **空状态 motion.div 在首次加载时无条件渲染** — framer-motion 在客户端注入 inline style（如 opacity:0）但 SSR HTML 中没有
+
+### P0 修复
+
+**修复 1: LazyMotion 从 Server Component 提取到 Client Component**
+- 创建 `src/app/providers.tsx`（'use client'）— 包裹 LazyMotion features={domAnimation}
+- 修改 `src/app/layout.tsx` — 移除 framer-motion 导入，改用 Providers 组件包裹 children
+- 效果：所有 motion.* 元素的 SSR/client 渲染路径现在一致
+
+**修复 2: 空状态 motion.div 门控 mounted**
+- `src/app/page.tsx` — 将空状态分为两段渲染：
+  - `!mounted` 时：渲染静态 `<div>`（纯 HTML，无 motion 动画）
+  - `mounted` 时：渲染 `<motion.div>`（含动画效果）
+- 效果：SSR 和 hydration 阶段不包含任何 motion 元素，消除 framer-motion 样式注入差异
+
+### 审计确认
+
+全面扫描确认以下方面均无问题：
+- ✅ useSyncExternalStore（8个文件）— 全部使用模块级稳定引用
+- ✅ Date/Time 使用 — 全部在 useEffect 或 useSyncExternalStore 内
+- ✅ Browser API — 全部有 typeof window 守卫或在 useEffect 内
+- ✅ Math.random() — 仅在未使用的 SidebarMenuSkeleton 中（不影响）
+- ✅ conditional rendering — 全部正确使用 mounted 门控
+
+### 验证
+
+- SSR HTML 中 opacity 引用数：**0**（修复前 80+）
+- turbopack/hmr 引用数：**0**（生产模式确认）
+- bun run lint：0 errors
+- next build：编译成功（8 pages + 4 APIs）
+- HTTP 200 + 69KB HTML 完整返回
+- dev server + keepalive 运行中
+
+Stage Summary:
+- 根因：LazyMotion 在 Server Component 中 + 空状态 motion.div 无条件渲染
+- 修复：Providers.tsx client component + 空状态 mounted 门控
+- SSR HTML 零 framer-motion 内联样式注入
+- 服务器运行中，待用户验证

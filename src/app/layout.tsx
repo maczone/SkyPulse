@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PWAInstallPrompt } from "@/components/flight/PWAInstallPrompt";
-import { LazyMotion, domAnimation } from "framer-motion";
+import { Providers } from "./providers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -60,12 +60,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <LazyMotion features={domAnimation}>
+          <Providers>
             {children}
             <Toaster />
             <SonnerToaster position="bottom-right" richColors closeButton />
             <PWAInstallPrompt />
-          </LazyMotion>
+          </Providers>
         </ThemeProvider>
       </body>
     </html>

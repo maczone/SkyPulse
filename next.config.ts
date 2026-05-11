@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // output: "standalone" removed — use "next start" directly for reliable static file serving
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
