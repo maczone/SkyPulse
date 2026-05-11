@@ -25,19 +25,19 @@ import { OnboardingOverlay } from '@/components/flight/OnboardingOverlay';
 import { ThemeAccentPicker } from '@/components/flight/ThemeAccentPicker';
 
 // Dynamic imports with ssr: false — prevents all hydration issues from sub-components
-const FlightSearchWidget = dynamic(() => import('@/components/flight/FlightSearchWidget'), { ssr: false });
-const FlightCard = dynamic(() => import('@/components/flight/FlightCard'), { ssr: false });
-const FlightWidget = dynamic(() => import('@/components/flight/FlightWidget'), { ssr: false });
-const FlightTrackerPanel = dynamic(() => import('@/components/flight/FlightTrackerPanel'), { ssr: false });
-const FlightDetailDialog = dynamic(() => import('@/components/flight/FlightDetailDialog'), { ssr: false });
-const BatchSearchDialog = dynamic(() => import('@/components/flight/BatchSearchDialog'), { ssr: false });
+const FlightSearchWidget = dynamic(() => import('@/components/flight/FlightSearchWidget').then(m => ({ default: m.FlightSearchWidget })), { ssr: false });
+const FlightCard = dynamic(() => import('@/components/flight/FlightCard').then(m => ({ default: m.FlightCard })), { ssr: false });
+const FlightWidget = dynamic(() => import('@/components/flight/FlightWidget').then(m => ({ default: m.FlightWidget })), { ssr: false });
+const FlightTrackerPanel = dynamic(() => import('@/components/flight/FlightTrackerPanel').then(m => ({ default: m.FlightTrackerPanel })), { ssr: false });
+const FlightDetailDialog = dynamic(() => import('@/components/flight/FlightDetailDialog').then(m => ({ default: m.FlightDetailDialog })), { ssr: false });
+const BatchSearchDialog = dynamic(() => import('@/components/flight/BatchSearchDialog').then(m => ({ default: m.BatchSearchDialog })), { ssr: false });
 const FlightNotificationCenter = dynamic(() => import('@/components/flight/FlightNotificationCenter').then(m => ({ default: m.FlightNotificationCenter, checkFlightStatusChange: m.checkFlightStatusChange, getNotificationPermission: m.getNotificationPermission, requestNotificationPermission: m.requestNotificationPermission })), { ssr: false });
-const FlightStatistics = dynamic(() => import('@/components/flight/FlightStatistics'), { ssr: false });
-const FlightDataExport = dynamic(() => import('@/components/flight/FlightDataExport'), { ssr: false });
-const SearchCommandPalette = dynamic(() => import('@/components/flight/SearchCommandPalette'), { ssr: false });
-const FlightComparisonDialog = dynamic(() => import('@/components/flight/FlightComparisonDialog'), { ssr: false });
-const MobileFlightDrawer = dynamic(() => import('@/components/flight/MobileFlightDrawer'), { ssr: false });
-const FlightFilterBar = dynamic(() => import('@/components/flight/FlightFilterBar'), { ssr: false });
+const FlightStatistics = dynamic(() => import('@/components/flight/FlightStatistics').then(m => ({ default: m.FlightStatistics })), { ssr: false });
+const FlightDataExport = dynamic(() => import('@/components/flight/FlightDataExport').then(m => ({ default: m.FlightDataExport })), { ssr: false });
+const SearchCommandPalette = dynamic(() => import('@/components/flight/SearchCommandPalette').then(m => ({ default: m.SearchCommandPalette })), { ssr: false });
+const FlightComparisonDialog = dynamic(() => import('@/components/flight/FlightComparisonDialog').then(m => ({ default: m.FlightComparisonDialog })), { ssr: false });
+const MobileFlightDrawer = dynamic(() => import('@/components/flight/MobileFlightDrawer').then(m => ({ default: m.MobileFlightDrawer })), { ssr: false });
+const FlightFilterBar = dynamic(() => import('@/components/flight/FlightFilterBar').then(m => ({ default: m.FlightFilterBar })), { ssr: false });
 const FlightRouteMap = dynamic(() => import('@/components/flight/FlightRouteMap').then(m => ({ default: m.default })), { ssr: false });
 
 type ViewMode = 'widget' | 'list';

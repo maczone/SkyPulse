@@ -1029,3 +1029,50 @@ Stage Summary:
 - 服务器已恢复运行，HTTP 200 ✓
 - Lint：0 errors ✓
 - Keepalive 自愈循环已启动 ✓
+
+---
+Task ID: fix-react-306
+Agent: Main Developer
+Task: 修复 React Error #306 - Element type is invalid: expected string/function but got [object Module]
+
+Work Log:
+
+### 根因
+- 用户报告浏览器控制台出现 Minified React error #306
+- React #306 表示组件收到了 [object Module] 而非有效的 React 组件函数
+- 原因：page.tsx 中 14 个 dynamic() 导入，其中 12 个使用裸 `import('...')` 模式
+- 这些组件全部使用 named export (`export function Xxx`)，无 `export default`
+- `dynamic()` 期望模块有 default export，但实际得到整个 module 对象
+- 前次已修复 ThemeAccentPicker 和 OnboardingOverlay（静态 import），但遗漏了所有 dynamic import
+
+### 修复
+- 修改 12 个 dynamic() 调用，添加 `.then(m => ({ default: m.ComponentName }))` 映射
+- 已正确处理的 2 个无需修改：
+  - FlightNotificationCenter（已有 `.then(m => ({ default: m.FlightNotificationCenter, ... }))`)
+  - FlightRouteMap（已有 `.then(m => ({ default: m.default }))`，该组件确实有 `export default`）
+
+### 受影响组件列表
+1. FlightSearchWidget → `m.FlightSearchWidget`
+2. FlightCard → `m.FlightCard`
+3. FlightWidget → `m.FlightWidget`
+4. FlightTrackerPanel → `m.FlightTrackerPanel`
+5. FlightDetailDialog → `m.FlightDetailDialog`
+6. BatchSearchDialog → `m.BatchSearchDialog`
+7. FlightStatistics → `m.FlightStatistics`
+8. FlightDataExport → `m.FlightDataExport`
+9. SearchCommandPalette → `m.SearchCommandPalette`
+10. FlightComparisonDialog → `m.FlightComparisonDialog`
+11. MobileFlightDrawer → `m.MobileFlightDrawer`
+12. FlightFilterBar → `m.FlightFilterBar`
+
+### 验证
+- bun run lint: 0 errors
+- next build: 编译成功（8 pages + 4 APIs）
+- next start: HTTP 200
+- 服务器 + keepalive 运行中
+
+Stage Summary:
+- 根因：dynamic() 导入的 12 个组件使用 named export，但 dynamic() 需要 default export
+- 修复：所有 dynamic import 添加 .then() 映射 named export → default
+- 这是导致客户端 "Something went wrong" 的真正根因之一
+- 服务器已重新构建部署，待用户验证
