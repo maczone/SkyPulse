@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Plane, Clock, AlertTriangle, MapPin, Gauge, CalendarDays,
-  ArrowRightLeft, X, Info, Bookmark, BookmarkCheck, Bell, BellOff,
+  Plane, Clock, AlertTriangle, MapPin, CalendarDays,
+  ArrowRightLeft, Info, Bell, BellOff,
   Copy, CheckCheck
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { type FlightInfo, statusLabels, statusColors, statusDotColors } from '@/types/flight';
 import { FlightProgress } from './FlightProgress';
+import { FlightRouteArc } from './FlightRouteArc';
 
 interface FlightDetailDialogProps {
   flight: FlightInfo | null;
@@ -87,27 +88,29 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
             </Badge>
           </div>
 
-          {/* Route Visualization */}
-          <div className="bg-muted/30 rounded-2xl p-5 mb-4">
-            <div className="flex items-center justify-between mb-1">
-              <div className="text-center">
-                <div className="text-3xl font-bold tracking-tight">{flight.departure.code}</div>
-                <div className="text-sm text-muted-foreground mt-0.5">{flight.departure.city}</div>
-                <div className="text-xs text-muted-foreground/60">{flight.departure.name}</div>
+          {/* Route Arc Visualization */}
+          <div className="bg-muted/30 rounded-2xl p-4 pb-3 mb-4">
+            <FlightRouteArc
+              from={flight.departure.code}
+              to={flight.arrival.code}
+              status={flight.status}
+              progress={flight.progress}
+            />
+            <div className="flex items-center justify-between mt-2 px-1">
+              <div className="text-left">
+                <div className="text-sm font-semibold">{flight.departure.city}</div>
+                <div className="text-[10px] text-muted-foreground">{flight.departure.name}</div>
               </div>
-              <div className="flex-1 mx-5">
-                <FlightProgress status={flight.status} progress={flight.progress} />
+              <div className="text-center">
                 {flight.duration && (
-                  <div className="text-center mt-2 flex items-center justify-center gap-1">
-                    <Clock className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">{flight.duration}</span>
-                  </div>
+                  <span className="text-[10px] text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-md">
+                    {flight.duration}
+                  </span>
                 )}
               </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold tracking-tight">{flight.arrival.code}</div>
-                <div className="text-sm text-muted-foreground mt-0.5">{flight.arrival.city}</div>
-                <div className="text-xs text-muted-foreground/60">{flight.arrival.name}</div>
+              <div className="text-right">
+                <div className="text-sm font-semibold">{flight.arrival.city}</div>
+                <div className="text-[10px] text-muted-foreground">{flight.arrival.name}</div>
               </div>
             </div>
           </div>

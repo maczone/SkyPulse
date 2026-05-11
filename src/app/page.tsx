@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useSyncExternalStore, useRef, useState }
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Moon, Sun, History, LayoutGrid, List, RefreshCw,
-  PlusCircle, Timer, Zap, Database, X, CircleDot
+  PlusCircle, Timer, Zap, Database, X
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
@@ -491,8 +491,8 @@ export default function Home() {
               </CardContent>
             </Card>
 
-            {/* Airport Quick Info */}
-            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03]">
+            {/* Airport Quick Info - hidden on mobile/tablet */}
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] hidden lg:block">
               <CardContent className="pt-5 pb-5">
                 <div className="text-sm font-medium mb-3">常用机场</div>
                 <div className="space-y-1.5">

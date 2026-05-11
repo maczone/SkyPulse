@@ -7,14 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useFlightStore } from '@/store/flight-store';
 import { popularFlights } from '@/types/flight';
+import { SearchHistoryPanel, addHistoryItem } from '@/components/flight/SearchHistoryPanel';
 
 export function FlightSearchWidget() {
   const [query, setQuery] = useState('');
   const [date, setDate] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const { isSearching, setSearching, addSearchedFlight, setSearchError } = useFlightStore();
 
-  const handleSearch = useCallback(async () => {
-    const trimmed = query.trim();
+  const performSearch = useCallback(async (flightNumber: string, dateVal?: string) => {
+    const trimmed = flightNumber.trim();
     if (!trimmed) return;
 
     setSearching(true);
@@ -24,12 +26,18 @@ export function FlightSearchWidget() {
       const res = await fetch('/api/flights/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ flightNumber: trimmed, date: date || undefined }),
+        body: JSON.stringify({ flightNumber: trimmed, date: dateVal || undefined }),
       });
       const data = await res.json();
 
       if (data.success && data.flight) {
         addSearchedFlight(data.flight.flightNumber, data.flight);
+        // Save to search history
+        addHistoryItem(
+          data.flight.flightNumber,
+          data.flight.departure?.code,
+          data.flight.arrival?.code,
+        );
       } else {
         setSearchError(data.error || '未找到航班信息');
         setSearching(false);
@@ -38,7 +46,11 @@ export function FlightSearchWidget() {
       setSearchError('网络错误，请重试');
       setSearching(false);
     }
-  }, [query, date, setSearching, addSearchedFlight, setSearchError]);
+  }, [setSearching, addSearchedFlight, setSearchError]);
+
+  const handleSearch = useCallback(async () => {
+    await performSearch(query, date);
+  }, [query, date, performSearch]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleSearch();
@@ -46,12 +58,18 @@ export function FlightSearchWidget() {
 
   const handleQuickSearch = (flight: typeof popularFlights[0]) => {
     setQuery(flight.flight);
+    performSearch(flight.flight, date);
+  };
+
+  const handleHistorySelect = (flightNumber: string) => {
+    setQuery(flightNumber);
+    performSearch(flightNumber, date);
   };
 
   return (
     <div className="space-y-4">
       {/* Search Bar */}
-      <div className="relative flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="relative flex-1">
           <Plane className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -62,32 +80,47 @@ export function FlightSearchWidget() {
             className="pl-9 h-11 bg-background/80 backdrop-blur-sm border-border/50 focus:border-primary/50 transition-all"
           />
         </div>
-        <div className="relative">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="pl-9 h-11 w-[160px] bg-background/80 backdrop-blur-sm border-border/50 focus:border-primary/50 transition-all"
-          />
-        </div>
-        <Button
-          onClick={handleSearch}
-          disabled={isSearching || !query.trim()}
-          className="h-11 px-6 bg-primary hover:bg-primary/90 transition-all"
+        {/* Date picker: hidden on very small screens, togglable */}
+        <div className={`relative ${showDatePicker ? 'flex' : 'hidden sm:flex'} items-center gap-2`}
         >
-          {isSearching ? (
-            <div className="flex items-center gap-2">
-              <div className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-              <span>搜索中</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Search className="h-4 w-4" />
-              <span>查询</span>
-            </div>
-          )}
-        </Button>
+          <div className="relative flex-1 sm:flex-none">
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="pl-9 h-11 w-full sm:w-[160px] bg-background/80 backdrop-blur-sm border-border/50 focus:border-primary/50 transition-all"
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Calendar toggle button for small screens */}
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-11 w-11 sm:hidden shrink-0 border-border/50"
+            onClick={() => setShowDatePicker(!showDatePicker)}
+          >
+            <Calendar className="h-4 w-4" />
+          </Button>
+          <Button
+            onClick={handleSearch}
+            disabled={isSearching || !query.trim()}
+            className="h-11 w-full sm:w-auto px-6 bg-primary hover:bg-primary/90 transition-all"
+          >
+            {isSearching ? (
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                <span>搜索中</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Search className="h-4 w-4" />
+                <span>查询</span>
+              </div>
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Quick Search Tags */}
@@ -107,6 +140,9 @@ export function FlightSearchWidget() {
           </Badge>
         ))}
       </div>
+
+      {/* Search History Panel */}
+      <SearchHistoryPanel onSelect={handleHistorySelect} />
     </div>
   );
 }
