@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useSyncExternalStore } from 'react';
 import {
   Bell, BellRing, BellOff, Volume2, VolumeX, Settings,
 } from 'lucide-react';
@@ -230,10 +230,18 @@ function ToggleRow({
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
+// Module-level stable constants for useSyncExternalStore
+const _noOpUnsubscribe = () => {};
+const _subscribeNoop = () => _noOpUnsubscribe;
+const _getTrue = () => true;
+const _getFalse = () => false;
+
 export function FlightNotificationCenter() {
   const [prefs, setPrefs] = useState<NotificationPreferences>(() => loadPreferences());
-  const [permission, setPermission] = useState<NotificationPermission>(() => getNotificationPermission());
+  // Initialize to 'default' to avoid hydration mismatch (server returns 'denied', client often returns 'default')
+  const [permission, setPermission] = useState<NotificationPermission>('default');
   const [open, setOpen] = useState(false);
+  const mounted = useSyncExternalStore(_subscribeNoop, _getTrue, _getFalse);
 
   const handleRequestPermission = useCallback(async () => {
     const result = await requestNotificationPermission();
@@ -287,13 +295,13 @@ export function FlightNotificationCenter() {
           aria-label="通知设置"
         >
           <BellIcon className="h-4 w-4" />
-          {prefs.enabled && (
+          {mounted && prefs.enabled && (
             <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-green-500 ring-2 ring-background" />
           )}
-          {permission === 'default' && !prefs.enabled && (
+          {mounted && permission === 'default' && !prefs.enabled && (
             <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-orange-400 ring-2 ring-background" />
           )}
-          {permission === 'denied' && (
+          {mounted && permission === 'denied' && (
             <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
           )}
         </Button>

@@ -44,6 +44,12 @@ import { toast } from 'sonner';
 type ViewMode = 'widget' | 'list';
 type AutoRefreshInterval = 'off' | '30s' | '1m' | '5m';
 
+// Cached constants for useSyncExternalStore (module-level, stable references)
+const NOOP_UNSUBSCRIBE = () => {};
+const SUBSCRIBE_NOOP = () => NOOP_UNSUBSCRIBE;
+const GET_TRUE = () => true;
+const GET_FALSE = () => false;
+
 const AUTO_REFRESH_MS: Record<AutoRefreshInterval, number | null> = {
   'off': null,
   '30s': 30000,
@@ -54,9 +60,9 @@ const AUTO_REFRESH_MS: Record<AutoRefreshInterval, number | null> = {
 export default function Home() {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
+    SUBSCRIBE_NOOP,
+    GET_TRUE,
+    GET_FALSE
   );
   const [viewMode, setViewMode] = useState<ViewMode>('widget');
   const [expandedFlight, setExpandedFlight] = useState<string | null>(null);

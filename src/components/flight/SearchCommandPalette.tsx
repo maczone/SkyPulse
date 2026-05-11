@@ -11,25 +11,23 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { type FlightInfo, type FlightStatus, statusLabels, statusColors } from '@/types/flight';
-import { addHistoryItem, type SearchHistoryItem } from '@/components/flight/SearchHistoryPanel';
+// Import getHistory and cache utilities from SearchHistoryPanel (shared cache)
+import { getHistory, invalidateHistoryCache, type SearchHistoryItem } from '@/components/flight/SearchHistoryPanel';
 import { toast } from 'sonner';
 
 /* ------------------------------------------------------------------ */
-/*  localStorage helpers for search history                           */
+/*  Cached constants for useSyncExternalStore                          */
 /* ------------------------------------------------------------------ */
 
-const STORAGE_KEY = 'skypulse_search_history';
+const EMPTY_HISTORY_ITEMS: SearchHistoryItem[] = [];
+const NOOP_UNSUBSCRIBE = () => {};
+const SUBSCRIBE_NOOP = () => NOOP_UNSUBSCRIBE;
+const GET_TRUE = () => true;
+const GET_FALSE = () => false;
 
-function getHistory(): SearchHistoryItem[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as SearchHistoryItem[];
-  } catch {
-    return [];
-  }
-}
+/* ------------------------------------------------------------------ */
+/*  localStorage subscription for cross-tab sync                       */
+/* ------------------------------------------------------------------ */
 
 function subscribeToHistory(callback: () => void) {
   window.addEventListener('skypulse-history-update', callback);
@@ -98,14 +96,14 @@ export function SearchCommandPalette({
 
   // Read search history from localStorage reactively
   const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
+    SUBSCRIBE_NOOP,
+    GET_TRUE,
+    GET_FALSE,
   );
   const historyItems = useSyncExternalStore(
     subscribeToHistory,
-    () => getHistory(),
-    () => [] as SearchHistoryItem[],
+    getHistory,
+    () => EMPTY_HISTORY_ITEMS,
   );
 
   // Reset state when palette opens/closes
@@ -241,7 +239,8 @@ export function SearchCommandPalette({
   // Clear search history
   const handleClearHistory = useCallback(() => {
     if (typeof window !== 'undefined') {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('skypulse_search_history');
+      invalidateHistoryCache();
       window.dispatchEvent(new CustomEvent('skypulse-history-update'));
       toast.success('搜索历史已清除');
     }

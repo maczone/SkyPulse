@@ -564,3 +564,47 @@ Stage Summary:
 - 新增 2 个功能组件 + 10 个 CSS 工具类
 - ESLint 0 errors ✅, GET / 200 ✅
 - 35 个 flight 组件, ~11000 行代码, 版本 v1.7.0
+
+---
+Task ID: 12
+Agent: Main Developer
+Task: 修复 useSyncExternalStore 无限循环 + 水合不匹配
+
+Work Log:
+
+### Bug 修复（关键）
+
+1. **FlightTimeline useSyncExternalStore 无限循环**
+   - 错误：`getServerSnapshot()` 每次返回新 `[]` 引用，导致 React 无限重渲染
+   - 修复：创建模块级冻结常量 `SERVER_SNAPSHOT`，移除类中不再需要的 `getServerSnapshot` 方法
+
+2. **SearchHistoryPanel useSyncExternalStore 无限循环**
+   - 错误：`getHistory()` 每次 `JSON.parse` 返回新数组引用
+   - 修复：添加 `cachedHistoryRaw` + `cachedHistoryResult` 缓存层，只在 localStorage 变化时重新解析
+   - 同时修复：`setHistory`/`handleClear` 写入后调用 `invalidateHistoryCache()`
+   - 导出 `getHistory` 和 `invalidateHistoryCache` 供 SearchCommandPalette 共享
+
+3. **SearchCommandPalette useSyncExternalStore 无限循环**
+   - 错误：与 SearchHistoryPanel 相同的 `JSON.parse` 新引用问题
+   - 修复：改为导入 SearchHistoryPanel 的缓存版 `getHistory` + `invalidateHistoryCache`
+   - 同时修复：`handleClearHistory` 清除后调用 `invalidateHistoryCache()`
+
+4. **page.tsx useSyncExternalStore 潜在问题**
+   - 错误：subscribe/getSnapshot/getServerSnapshot 每次渲染创建新箭头函数
+   - 修复：提取为模块级常量 `NOOP_UNSUBSCRIBE`/`SUBSCRIBE_NOOP`/`GET_TRUE`/`GET_FALSE`
+
+5. **FlightNotificationCenter 水合不匹配**
+   - 错误：`permission` SSR 返回 `'denied'`，客户端可能返回 `'default'`，导致 Bell 组件 className 不匹配
+   - 修复：permission 初始化为 `'default'`（避免 SSR/CSR 差异），badge 渲染用 `mounted &&` 保护
+   - 使用 `useSyncExternalStore` 替代 `useEffect + setState`（React 19 lint 规则禁止 effect 中直接 setState）
+
+### 配置修复
+
+6. **next.config.ts allowedDevOrigins**
+   - 添加 `preview-chat-0a51fb36-ee13-4cd8-9c71-ee8346644030.space-z.ai` 到允许列表
+   - 消除 Next.js 16 跨域资源加载警告
+
+Stage Summary:
+- 修复 6 个运行时错误（5 个 useSyncExternalStore 问题 + 1 个水合不匹配）
+- ESLint 0 errors ✅, GET / 200 ✅
+- 版本仍为 v1.7.0

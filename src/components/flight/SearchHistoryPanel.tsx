@@ -32,21 +32,34 @@ function formatRelativeTime(timestamp: number): string {
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
-function getHistory(): SearchHistoryItem[] {
-  if (typeof window === 'undefined') return [];
+// Cached snapshot to avoid infinite loop in useSyncExternalStore
+let cachedHistoryRaw: string | null = null;
+let cachedHistoryResult: SearchHistoryItem[] = [];
+
+export function getHistory(): SearchHistoryItem[] {
+  if (typeof window === 'undefined') return cachedHistoryResult;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as SearchHistoryItem[];
+    if (raw === cachedHistoryRaw) return cachedHistoryResult;
+    cachedHistoryRaw = raw;
+    cachedHistoryResult = raw ? (JSON.parse(raw) as SearchHistoryItem[]) : [];
+    return cachedHistoryResult;
   } catch {
-    return [];
+    cachedHistoryRaw = null;
+    cachedHistoryResult = [];
+    return cachedHistoryResult;
   }
+}
+
+export function invalidateHistoryCache(): void {
+  cachedHistoryRaw = null;
 }
 
 function setHistory(items: SearchHistoryItem[]): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    invalidateHistoryCache();
   } catch {
     // Storage full or unavailable
   }
@@ -90,21 +103,29 @@ function subscribeToHistory(callback: () => void) {
   };
 }
 
+// Cached constants (module-level, stable references)
+const EMPTY_HISTORY: SearchHistoryItem[] = [];
+const NOOP_UNSUBSCRIBE = () => {};
+const SUBSCRIBE_NOOP = () => NOOP_UNSUBSCRIBE;
+const GET_TRUE = () => true;
+const GET_FALSE = () => false;
+
 export function SearchHistoryPanel({ onSelect }: SearchHistoryPanelProps) {
   const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
+    SUBSCRIBE_NOOP,
+    GET_TRUE,
+    GET_FALSE,
   );
   const history = useSyncExternalStore(
     subscribeToHistory,
-    () => getHistory(),
-    () => [] as SearchHistoryItem[],
+    getHistory,
+    () => EMPTY_HISTORY,
   );
 
   const handleClear = useCallback(() => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
+      invalidateHistoryCache();
       window.dispatchEvent(new CustomEvent('skypulse-history-update'));
     }
   }, []);
