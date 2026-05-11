@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import type { FlightInfo } from '@/types/flight';
-import { statusLabels, statusDotColors } from '@/types/flight';
+import { statusLabels, statusDotColors, getAirlineBrand } from '@/types/flight';
 import { FlightProgress } from './FlightProgress';
 import { FlightShareButton } from './FlightShareButton';
 
@@ -15,6 +15,8 @@ interface FlightWidgetProps {
 }
 
 export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: FlightWidgetProps) {
+  const brand = getAirlineBrand(flight.airlineCode);
+  const countryFlags: Record<string, string> = { CN: '🇨🇳', HK: '🇭🇰', SG: '🇸🇬', TH: '🇹🇭', JP: '🇯🇵', KR: '🇰🇷', US: '🇺🇸' };
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -97,12 +99,12 @@ export function FlightWidget({ flight, onExpand, onRemove, isCompact = false }: 
         {/* Widget Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+            <div className={`h-8 w-8 rounded-lg bg-gradient-to-br ${brand?.gradient.from} ${brand?.gradient.to} flex items-center justify-center text-xs font-bold ${brand?.textColor || 'text-primary'} shadow-sm`}>
               {flight.airlineCode}
             </div>
             <div>
               <div className="text-sm font-semibold">{flight.flightNumber}</div>
-              <div className="text-[10px] text-muted-foreground">{flight.airline}</div>
+              <span className="text-[10px] text-muted-foreground">{brand ? `${countryFlags[brand.country] || ''} ${flight.airline}` : flight.airline}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">

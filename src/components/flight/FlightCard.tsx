@@ -3,14 +3,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Plane, Clock, AlertTriangle, MapPin, Bookmark, BookmarkCheck, RotateCcw } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import FlightStatusBadge from './FlightStatusBadge';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { type FlightInfo, statusLabels, statusColors, statusDotColors } from '@/types/flight';
+import { type FlightInfo, getAirlineBrand } from '@/types/flight';
 import { useFlightStore } from '@/store/flight-store';
 import { FlightProgress } from './FlightProgress';
 import { FlightShareButton } from './FlightShareButton';
@@ -23,10 +23,8 @@ interface FlightCardProps {
 
 export function FlightCard({ flight, isDetailView = false, onRefresh }: FlightCardProps) {
   const { toggleFavorite } = useFlightStore();
-
-  const statusLabel = statusLabels[flight.status] || '未知';
-  const statusColorClass = statusColors[flight.status] || statusColors.unknown;
-  const dotColorClass = statusDotColors[flight.status] || statusDotColors.unknown;
+  const brand = getAirlineBrand(flight.airlineCode);
+  const countryFlags: Record<string, string> = { CN: '🇨🇳', HK: '🇭🇰', SG: '🇸🇬', TH: '🇹🇭', JP: '🇯🇵', KR: '🇰🇷', US: '🇺🇸' };
 
   const formatTime = (dateStr?: string) => {
     if (!dateStr) return '--:--';
@@ -53,19 +51,16 @@ export function FlightCard({ flight, isDetailView = false, onRefresh }: FlightCa
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-3">
             {/* Airline Logo placeholder */}
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-sm font-bold text-primary border border-primary/10">
+            <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${brand?.gradient.from || 'from-primary/20'} ${brand?.gradient.to || 'to-primary/5'} flex items-center justify-center text-sm font-bold ${brand?.textColor || 'text-primary'} border border-primary/10 shadow-sm`}>
               {flight.airlineCode}
             </div>
             <div>
               <h3 className="text-base font-semibold tracking-tight">{flight.flightNumber}</h3>
-              <p className="text-xs text-muted-foreground">{flight.airline}</p>
+              <p className="text-xs text-muted-foreground">{brand ? `${countryFlags[brand.country] || ''} ${flight.airline}` : flight.airline}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge className={`${statusColorClass} text-xs font-medium border-0 px-2.5 py-0.5 flex items-center gap-1.5`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${dotColorClass} ${flight.status === 'in_flight' ? 'animate-pulse' : ''}`} />
-              {statusLabel}
-            </Badge>
+            <FlightStatusBadge status={flight.status} size="sm" />
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
