@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 node_modules
 /.pnp
@@ -23,6 +21,7 @@ node_modules
 # misc
 .DS_Store
 *.pem
+Thumbs.db
 
 # debug
 npm-debug.log*
@@ -30,25 +29,54 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files
+.env
+.env.local
+.env.production
+.env.development
 
 # vercel
 .vercel
 
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# project specific
 local-*
-.claude
-.z-ai-config
 *.log
-dev.log
-dev.out.log
+server.log
 test
 prompt
 
-server.log
-# Skills directory
+# Skills directory (AI agent runtime)
 /skills/
+
+# Database
+db/*.db
+db/*.db-journal
+!db/.gitkeep
+
+# Temp / debug files
+download/
+upload/
+examples/
+survive.sh
+keepalive-server.sh
+run-server.sh
+dev-keepalive.sh
+start.sh
+dev-monitor.log
+prod-server.log
+survive.log
+worklog_append.txt
+
+# AI config
+.claude
+.z-ai-config
