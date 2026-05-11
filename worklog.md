@@ -159,18 +159,21 @@ Stage Summary:
 ---
 ## 项目当前状态描述/判断
 
-### 整体状态：✅ 稳定，功能丰富
+### 整体状态：✅ 稳定，功能非常丰富（v1.4.0）
 
-项目已从 MVP 发展到功能非常完善的航班追踪应用：
+项目已从 MVP 发展到功能极其完善的航班追踪应用：
 
 **搜索与展示**
 - ✅ 单航班号搜索（LLM + Web Search + 模拟回退）
 - ✅ 批量航班搜索（最多 10 个，并行请求）
 - ✅ Widget/列表 双视图切换（快捷键 1/2）
-- ✅ 航班详情弹窗（含 SVG 弧线航线可视化）
+- ✅ 航班详情弹窗（含 SVG 弧线航线可视化 + 机场天气）
 - ✅ 搜索历史记录（localStorage + 跨 Tab 同步）
 - ✅ 加载骨架屏（搜索中显示占位动画）
 - ✅ 数据导出（JSON/CSV/剪贴板）
+- ✅ **[新增]** 航班对比功能（勾选 2 个航班并排对比 11 项指标）
+- ✅ **[新增]** 增强状态徽章（每种状态独立图标 + 动态脉冲 + 3 种尺寸）
+- ✅ **[新增]** 命令面板搜索（⌘K，历史 + 会话航班合并搜索）
 
 **追踪与通知**
 - ✅ 航班追踪收藏（Prisma + SQLite 持久化）
@@ -178,11 +181,19 @@ Stage Summary:
 - ✅ 浏览器通知推送（状态变更/延误/到达 + 声音开关）
 - ✅ 航班动态时间线（事件日志，6种事件类型）
 - ✅ 航班统计面板（状态分布、准点率、延误分析、航司排名）
+- ✅ **[新增]** 移动端追踪抽屉（底部 Sheet + 浮动按钮）
+
+**天气与数据**
+- ✅ **[新增]** 机场天气信息（z-ai-web-dev-sdk 网络搜索 + 模拟回退 + 10 分钟缓存）
+- ✅ **[新增]** 25 家航空公司品牌色系统（全球覆盖，颜色区分）
+- ✅ **[新增]** 航班分享（Web Share API + 剪贴板回退）
+- ✅ **[新增]** 航班备注编辑器（自动保存 + 字数限制）
 
 **交互与导航**
-- ✅ 键盘快捷键（⌘K 搜索、Escape 关闭、1/2 切换视图）
+- ✅ 键盘快捷键（⌘K 搜索、Escape 关闭、⌘R 刷新、1/2 切换视图）
 - ✅ 快捷键帮助面板（Popover）
 - ✅ 可点击机场面板（8 个机场，关联航班计数）
+- ✅ PWA 安装提示（beforeinstallprompt 检测）
 
 **视觉与交互**
 - ✅ macOS Widget 风格（磨砂玻璃、圆角卡片）
@@ -190,14 +201,20 @@ Stage Summary:
 - ✅ Framer Motion 动画（进度条、卡片进出、状态变化）
 - ✅ 延误/取消航班报警边框（脉冲动画）
 - ✅ 实时时钟 + 自动刷新倒计时
-- ✅ 丰富 CSS 工具类（glass-card、hover-lift、gradient-border、stagger-children、text-glow、noise-bg 等）
-- ✅ 响应式设计（移动端适配）
+- ✅ 丰富 CSS 工具类（23+ 个：glass-card、hover-lift、gradient-border、stagger-children、text-glow、noise-bg、animate-breathe、shine-effect、gradient-mesh 等）
+- ✅ 响应式设计（移动端适配 + 底部抽屉）
+
+**后端 API**
+- ✅ /api/flights/search — 航班搜索
+- ✅ /api/flights/track — 追踪航班 CRUD
+- ✅ /api/flights/refresh — 刷新航班数据
+- ✅ **[新增]** /api/flights/weather — 机场天气查询
 
 **代码质量**
 - ✅ ESLint 0 errors
 - ✅ TypeScript 严格类型
-- ✅ 17 个 flight 组件，职责清晰
-- ✅ ~4465 行代码
+- ✅ 23 个 flight 组件，职责清晰
+- ✅ ~7057 行代码（组件 + 主页面 + 全局样式 + 类型定义）
 
 ---
 
@@ -229,21 +246,145 @@ Stage Summary:
 
 ## 未解决问题或风险
 
-1. **agent-browser QA 受限**：agent-browser 无法访问 localhost（网络隔离），视觉层面 bug 需人工检查
+1. **agent-browser QA 受限**：agent-browser 无法通过 preview wrapper 访问实际应用内容（网络隔离），视觉层面 bug 需人工检查
 2. **航班搜索 API 依赖**：搜索功能依赖 z-ai-web-dev-sdk，网络搜索可能偶发失败（已有模拟数据回退）
 3. **通知 API 兼容性**：浏览器 Notification API 需用户授权，部分浏览器/移动端不支持
-4. **无 PWA 支持**：尚未添加 Service Worker、manifest.json，不能安装到桌面
+4. **航空公司品牌色未全面应用**：已建立 25 家航司品牌色数据，但尚未在 FlightCard/FlightWidget 中渲染品牌色标识
 5. **无国际化**：所有文案硬编码中文，无英文切换
-6. **无航班对比功能**：不支持对比不同日期同一航班
+6. **无离线缓存**：尚未实现 Service Worker 缓存已搜索航班数据
 
 ---
 
 ## 建议下一阶段优先事项
 
-1. **🔥 PWA 安装支持** - 添加 manifest.json + Service Worker，实现"安装到桌面"的核心需求
+1. **🔥 航空公司品牌色应用** - 在 FlightCard/FlightWidget 中使用 airlineBrands 渲染航司品牌色标识
 2. **国际化 (i18n)** - 添加中/英文切换
-3. **航班对比功能** - 对比不同日期同一航班的准点率/状态
-4. **离线缓存** - Service Worker 缓存已搜索航班数据
-5. **主题自定义** - 允许用户选择主题色
-6. **更多统计维度** - 按航线、按时段分析延误率
-7. **分享功能** - 生成航班状态分享图片/链接
+3. **离线缓存** - Service Worker 缓存已搜索航班数据
+4. **主题自定义** - 允许用户选择主题色
+5. **更多统计维度** - 按航线、按时段分析延误率
+6. **航班提醒日历集成** - 导出航班到系统日历
+7. **地图视图** - 在地图上显示航班实时位置
+
+---
+Task ID: 4
+Agent: Airline Brand Colors Agent
+Task: Add airline brand colors system
+
+Work Log:
+- Added AirlineBrand type with code, name, color, textColor, gradient, country
+- Added airlineBrands record for 25+ airlines
+- Added getAirlineBrand() helper function
+
+Stage Summary:
+- Each airline now has unique brand colors for visual distinction
+
+---
+Task ID: 5
+Agent: Flight Comparison Agent
+Task: Create FlightComparisonDialog component
+
+Work Log:
+- Created FlightComparisonDialog.tsx with side-by-side comparison table
+- 11 comparison rows with colored badges and mini progress bars
+- framer-motion animations, glass card design
+- Handles 0/1/2 selected flights with appropriate UI states
+
+Stage Summary:
+- New component: FlightComparisonDialog
+
+---
+Task ID: 6
+Agent: Airport Weather Agent
+Task: Create AirportWeatherBadge + weather API
+
+Work Log:
+- Created AirportWeatherBadge.tsx component with compact/full modes
+- Created /api/flights/weather API route with z-ai-web-dev-sdk + simulated fallback
+- In-memory cache for weather data
+
+Stage Summary:
+- New component: AirportWeatherBadge
+- New API: /api/flights/weather
+
+---
+Task ID: 7
+Agent: Main Developer + Sub-agents
+Task: 第六轮开发 - 6个新功能 + CSS增强 + 集成
+
+Work Log:
+
+### 新功能
+
+1. **AirlineBrand 航空公司品牌色** (`src/types/flight.ts`)
+   - `AirlineBrand` 类型：code, name, color, textColor, gradient, country
+   - `airlineBrands` 记录：25 家航空公司（17 中国大陆 + 2 香港 + 2 东南亚 + 4 东亚 + 3 美国）
+   - `getAirlineBrand(code)` 辅助函数（大小写不敏感）
+
+2. **FlightComparisonDialog 航班对比** (`src/components/flight/FlightComparisonDialog.tsx`)
+   - 并排对比 2 个航班的 11 项指标
+   - 对比维度：航班号、航司、出发/到达、计划时间、状态、进度、机型、延误、数据来源
+   - Widget 卡片 hover 时显示对比勾选框（最多选 2 个）
+   - "对比" 按钮 + 已选计数 Badge
+   - framer-motion 入场动画 + 玻璃卡片设计
+
+3. **AirportWeatherBadge 机场天气** (`src/components/flight/AirportWeatherBadge.tsx`)
+   - compact 模式：pill 徽章（图标 + 温度）
+   - full 模式：卡片（图标 + 温度 + 天气描述 + 风速）
+   - 加载骨架屏 + 错误优雅降级
+   - 集成到 FlightDetailDialog 的航线可视化区域（出发/到达机场下方）
+
+4. **天气 API** (`src/app/api/flights/weather/route.ts`)
+   - GET `?code=PVG` 端点
+   - z-ai-web-dev-sdk 网络搜索 + LLM 解析
+   - 模拟数据回退（30+ 城市季节感知）
+   - 内存缓存（10 分钟 TTL）
+
+5. **FlightStatusBadge 增强状态徽章** (`src/components/flight/FlightStatusBadge.tsx`)
+   - 每种状态独立图标（Clock, DoorOpen, PlaneTakeoff, Plane, PlaneLanding, AlertTriangle, XCircle, RotateCcw, HelpCircle）
+   - 动态脉冲点（in_flight / delayed / boarding 状态）
+   - 3 种尺寸变体（sm/md/lg）
+   - 替换 FlightDetailDialog 中的旧 Badge
+
+6. **MobileFlightDrawer 移动端航班抽屉** (`src/components/flight/MobileFlightDrawer.tsx`)
+   - 仅移动端显示的底部抽屉（md:hidden）
+   - 浮动按钮（Plane 图标 + 追踪计数 Badge）
+   - 追踪航班列表 + 状态徽章 + 路线信息
+   - 点击跳转航班详情
+   - 玻璃卡片设计 + framer-motion 动画
+
+### CSS 增强（v1.4.0）
+
+7. **globals.css 新增 12 个工具类**:
+   - `animate-breathe` — 呼吸发光效果
+   - `animate-slide-up` — 从下滑入动画
+   - `hover-scale` — 悬停缩放（1.02x）
+   - `soft-press` — 按下缩小效果
+   - `status-accent` — 状态指示条（脉冲左边框）
+   - `frosted-inset` — 内凹阴影深度
+   - `shine-effect` — 一次性光泽扫过
+   - `animate-marquee` — 文字滚动
+   - `animate-cursor` — 打字机光标闪烁
+   - `gradient-mesh` — 渐变网格背景
+   - `fade-divider` — 渐变分隔线
+   - `animate-micro-bounce` — 微弹跳
+   - `skeleton-base` — 通用骨架屏基础
+
+### 集成
+
+8. **page.tsx 集成**
+   - 导入并渲染 FlightComparisonDialog
+   - 导入并渲染 MobileFlightDrawer
+   - Widget 视图增加对比勾选框
+   - 查询结果标题栏增加"对比"按钮
+   - 版本号升级 v1.3.0 → v1.4.0
+
+9. **FlightDetailDialog 集成**
+   - 替换旧 Badge 为 FlightStatusBadge
+   - 出发/到达机场下方添加 AirportWeatherBadge（compact 模式）
+
+Stage Summary:
+- 新增 6 个功能组件 + 1 个 API 路由
+- 12 个新 CSS 工具类
+- ESLint 0 errors ✅
+- 23 个 flight 组件，~7057 行代码
+- 版本 v1.4.0

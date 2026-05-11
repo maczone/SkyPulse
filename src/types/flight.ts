@@ -108,3 +108,261 @@ export const popularFlights = [
   { airline: '厦门航空', code: 'MF', flight: 'MF8111', from: 'XMN', to: 'PEK' },
   { airline: '深圳航空', code: 'ZH', flight: 'ZH9401', from: 'SZX', to: 'PEK' },
 ];
+
+// ─── Airline Brand Colors ───────────────────────────────────────────────────
+
+export interface AirlineBrand {
+  code: string;
+  name: string;
+  color: string;       // Tailwind bg color class (e.g. "bg-red-600")
+  textColor: string;   // Tailwind text color class (e.g. "text-white")
+  gradient: {          // Gradient from → to for visual accents
+    from: string;      // Tailwind from-* class
+    to: string;        // Tailwind to-* class
+  };
+  country: string;     // ISO 3166-1 alpha-2 country code
+}
+
+export const airlineBrands: Record<string, AirlineBrand> = {
+  // ── Chinese Mainland Airlines ────────────────────────────────────────────
+  CA: {
+    code: 'CA',
+    name: '中国国航',
+    color: 'bg-red-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-red-500', to: 'to-red-700' },
+    country: 'CN',
+  },
+  MU: {
+    code: 'MU',
+    name: '东方航空',
+    color: 'bg-blue-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-500', to: 'to-blue-700' },
+    country: 'CN',
+  },
+  CZ: {
+    code: 'CZ',
+    name: '南方航空',
+    color: 'bg-teal-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-teal-500', to: 'to-teal-700' },
+    country: 'CN',
+  },
+  HU: {
+    code: 'HU',
+    name: '海南航空',
+    color: 'bg-red-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-orange-500', to: 'to-red-600' },
+    country: 'CN',
+  },
+  '3U': {
+    code: '3U',
+    name: '四川航空',
+    color: 'bg-red-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-red-600', to: 'to-red-800' },
+    country: 'CN',
+  },
+  MF: {
+    code: 'MF',
+    name: '厦门航空',
+    color: 'bg-blue-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-600', to: 'to-sky-600' },
+    country: 'CN',
+  },
+  ZH: {
+    code: 'ZH',
+    name: '深圳航空',
+    color: 'bg-blue-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-500', to: 'to-blue-700' },
+    country: 'CN',
+  },
+  FM: {
+    code: 'FM',
+    name: '上海航空',
+    color: 'bg-blue-700',
+    textColor: 'text-white',
+    gradient: { from: 'from-violet-600', to: 'to-blue-700' },
+    country: 'CN',
+  },
+  SC: {
+    code: 'SC',
+    name: '山东航空',
+    color: 'bg-blue-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-500', to: 'to-blue-600' },
+    country: 'CN',
+  },
+  GS: {
+    code: 'GS',
+    name: '天津航空',
+    color: 'bg-teal-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-teal-400', to: 'to-teal-600' },
+    country: 'CN',
+  },
+  JD: {
+    code: 'JD',
+    name: '首都航空',
+    color: 'bg-green-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-green-500', to: 'to-green-700' },
+    country: 'CN',
+  },
+  KN: {
+    code: 'KN',
+    name: '中国联航',
+    color: 'bg-purple-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-purple-500', to: 'to-purple-700' },
+    country: 'CN',
+  },
+  '9C': {
+    code: '9C',
+    name: '春秋航空',
+    color: 'bg-green-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-green-500', to: 'to-emerald-600' },
+    country: 'CN',
+  },
+  HO: {
+    code: 'HO',
+    name: '吉祥航空',
+    color: 'bg-fuchsia-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-fuchsia-500', to: 'to-fuchsia-700' },
+    country: 'CN',
+  },
+  EU: {
+    code: 'EU',
+    name: '成都航空',
+    color: 'bg-orange-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-orange-400', to: 'to-orange-600' },
+    country: 'CN',
+  },
+  TV: {
+    code: 'TV',
+    name: '西藏航空',
+    color: 'bg-orange-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-orange-500', to: 'to-amber-600' },
+    country: 'CN',
+  },
+  G5: {
+    code: 'G5',
+    name: '华夏航空',
+    color: 'bg-green-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-green-600', to: 'to-teal-600' },
+    country: 'CN',
+  },
+
+  // ── Hong Kong / Macau Airlines ───────────────────────────────────────────
+  CX: {
+    code: 'CX',
+    name: '国泰航空',
+    color: 'bg-green-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-green-600', to: 'to-green-800' },
+    country: 'HK',
+  },
+  HX: {
+    code: 'HX',
+    name: '香港航空',
+    color: 'bg-yellow-500',
+    textColor: 'text-gray-900',
+    gradient: { from: 'from-yellow-400', to: 'to-yellow-600' },
+    country: 'HK',
+  },
+
+  // ── Southeast Asian Airlines ─────────────────────────────────────────────
+  SQ: {
+    code: 'SQ',
+    name: '新加坡航空',
+    color: 'bg-blue-700',
+    textColor: 'text-yellow-300',
+    gradient: { from: 'from-blue-700', to: 'to-blue-900' },
+    country: 'SG',
+  },
+  TG: {
+    code: 'TG',
+    name: '泰国航空',
+    color: 'bg-purple-700',
+    textColor: 'text-yellow-300',
+    gradient: { from: 'from-purple-600', to: 'to-purple-800' },
+    country: 'TH',
+  },
+
+  // ── East Asian Airlines ─────────────────────────────────────────────────
+  NH: {
+    code: 'NH',
+    name: '全日空',
+    color: 'bg-blue-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-500', to: 'to-blue-700' },
+    country: 'JP',
+  },
+  JL: {
+    code: 'JL',
+    name: '日本航空',
+    color: 'bg-red-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-red-500', to: 'to-red-700' },
+    country: 'JP',
+  },
+  KE: {
+    code: 'KE',
+    name: '大韩航空',
+    color: 'bg-blue-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-600', to: 'to-blue-800' },
+    country: 'KR',
+  },
+  OZ: {
+    code: 'OZ',
+    name: '韩亚航空',
+    color: 'bg-red-500',
+    textColor: 'text-white',
+    gradient: { from: 'from-red-500', to: 'to-red-700' },
+    country: 'KR',
+  },
+
+  // ── American Airlines ───────────────────────────────────────────────────
+  UA: {
+    code: 'UA',
+    name: '美联航',
+    color: 'bg-blue-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-600', to: 'to-blue-800' },
+    country: 'US',
+  },
+  AA: {
+    code: 'AA',
+    name: '美国航空',
+    color: 'bg-blue-700',
+    textColor: 'text-white',
+    gradient: { from: 'from-blue-700', to: 'to-red-600' },
+    country: 'US',
+  },
+  DL: {
+    code: 'DL',
+    name: '达美航空',
+    color: 'bg-red-600',
+    textColor: 'text-white',
+    gradient: { from: 'from-red-500', to: 'to-red-700' },
+    country: 'US',
+  },
+};
+
+/**
+ * Look up an airline's brand information by its IATA code.
+ * Returns undefined if the airline is not in the brand registry.
+ */
+export function getAirlineBrand(code: string): AirlineBrand | undefined {
+  return airlineBrands[code.toUpperCase()];
+}

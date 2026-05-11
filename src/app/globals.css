@@ -415,3 +415,236 @@ input:focus-visible {
   background-repeat: repeat;
   background-size: 256px 256px;
 }
+
+/* ─── New CSS Utilities (v1.4.0) ──────────────────────────────────────── */
+
+/* Breathing glow — soft pulsing box-shadow for emphasis */
+@keyframes breathe {
+  0%, 100% {
+    box-shadow: 0 0 8px oklch(0.37 0.06 260 / 10%);
+  }
+  50% {
+    box-shadow: 0 0 20px oklch(0.37 0.06 260 / 25%);
+  }
+}
+
+.animate-breathe {
+  animation: breathe 3s ease-in-out infinite;
+}
+
+.dark .animate-breathe {
+  animation-name: breathe-dark;
+}
+
+@keyframes breathe-dark {
+  0%, 100% {
+    box-shadow: 0 0 8px oklch(0.55 0.08 260 / 15%);
+  }
+  50% {
+    box-shadow: 0 0 20px oklch(0.55 0.08 260 / 30%);
+  }
+}
+
+/* Slide-in from bottom — for cards entering view */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Hover scale — subtle scale on hover */
+.hover-scale {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-scale:hover {
+  transform: scale(1.02);
+}
+
+.hover-scale:active {
+  transform: scale(0.98);
+}
+
+/* Soft press — button press effect */
+.soft-press {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.soft-press:active {
+  transform: scale(0.96);
+  box-shadow: none !important;
+}
+
+/* Status indicator bar — animated left border accent */
+@keyframes status-glow {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.status-accent {
+  border-left: 3px solid oklch(0.37 0.06 260);
+  animation: status-glow 2.5s ease-in-out infinite;
+}
+
+.dark .status-accent {
+  border-left-color: oklch(0.55 0.08 260);
+}
+
+/* Frosted inset — inset shadow for depth */
+.frosted-inset {
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 5%),
+    inset 0 0 0 1px oklch(0 0 0 / 3%);
+}
+
+.dark .frosted-inset {
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 20%),
+    inset 0 0 0 1px oklch(1 0 0 / 5%);
+}
+
+/* Shine sweep — one-time shine animation for highlights */
+@keyframes shine-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.shine-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.shine-effect::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    oklch(1 0 0 / 15%) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: shine-sweep 0.8s ease-out 0.3s forwards;
+  pointer-events: none;
+}
+
+.dark .shine-effect::after {
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    oklch(1 0 0 / 8%) 50%,
+    transparent 70%
+  );
+}
+
+/* Marquee text — for scrolling text */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
+
+/* Typewriter cursor blink */
+@keyframes cursor-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.animate-cursor::after {
+  content: '|';
+  animation: cursor-blink 1s step-end infinite;
+  margin-left: 1px;
+  color: oklch(0.37 0.06 260);
+}
+
+/* Gradient mesh background — decorative */
+.gradient-mesh {
+  background:
+    radial-gradient(at 20% 80%, oklch(0.37 0.06 260 / 5%) 0px, transparent 50%),
+    radial-gradient(at 80% 20%, oklch(0.45 0.08 200 / 5%) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, oklch(0.37 0.06 260 / 2%) 0px, transparent 70%);
+}
+
+.dark .gradient-mesh {
+  background:
+    radial-gradient(at 20% 80%, oklch(0.55 0.08 260 / 8%) 0px, transparent 50%),
+    radial-gradient(at 80% 20%, oklch(0.5 0.1 200 / 8%) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, oklch(0.55 0.08 260 / 4%) 0px, transparent 70%);
+}
+
+/* Thin separator line with fade */
+.fade-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0 0 0 / 10%) 20%,
+    oklch(0 0 0 / 10%) 80%,
+    transparent 100%
+  );
+}
+
+.dark .fade-divider {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 8%) 20%,
+    oklch(1 0 0 / 8%) 80%,
+    transparent 100%
+  );
+}
+
+/* Micro bounce for interactive elements */
+@keyframes micro-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+  60% { transform: translateY(-2px); }
+}
+
+.animate-micro-bounce {
+  animation: micro-bounce 0.5s ease;
+}
+
+/* Skeleton base for custom skeletons */
+.skeleton-base {
+  background: linear-gradient(
+    90deg,
+    oklch(0.965 0.003 260) 25%,
+    oklch(0.965 0.003 260 / 50%) 50%,
+    oklch(0.965 0.003 260) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.dark .skeleton-base {
+  background: linear-gradient(
+    90deg,
+    oklch(0.22 0.008 260) 25%,
+    oklch(0.22 0.008 260 / 50%) 50%,
+    oklch(0.22 0.008 260) 75%
+  );
+  background-size: 200% 100%;
+}

@@ -8,6 +8,8 @@ import {
   Copy, CheckCheck
 } from 'lucide-react';
 import { FlightShareButton } from './FlightShareButton';
+import { AirportWeatherBadge } from './AirportWeatherBadge';
+import { FlightStatusBadge } from './FlightStatusBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -82,10 +84,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
                 <p className="text-xs text-muted-foreground">{flight.airline}</p>
               </div>
             </div>
-            <Badge className={`${statusColorClass} text-xs font-medium border-0 px-3 py-1 flex items-center gap-1.5`}>
-              <span className={`h-2 w-2 rounded-full ${dotColorClass} ${flight.status === 'in_flight' ? 'animate-pulse' : ''}`} />
-              {statusLabel}
-            </Badge>
+            <FlightStatusBadge status={flight.status} size="md" animated />
           </div>
 
           {/* Route Arc Visualization */}
@@ -100,6 +99,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
               <div className="text-left">
                 <div className="text-sm font-semibold">{flight.departure.city}</div>
                 <div className="text-[10px] text-muted-foreground">{flight.departure.name}</div>
+                <AirportWeatherBadge airportCode={flight.departure.code} airportCity={flight.departure.city} compact />
               </div>
               <div className="text-center">
                 {flight.duration && (
@@ -111,6 +111,7 @@ export function FlightDetailDialog({ flight, open, onOpenChange, onTrack, onRefr
               <div className="text-right">
                 <div className="text-sm font-semibold">{flight.arrival.city}</div>
                 <div className="text-[10px] text-muted-foreground">{flight.arrival.name}</div>
+                <AirportWeatherBadge airportCode={flight.arrival.code} airportCity={flight.arrival.city} compact />
               </div>
             </div>
           </div>

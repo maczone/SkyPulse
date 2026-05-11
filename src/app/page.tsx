@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useSyncExternalStore, useRef, useState }
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Moon, Sun, History, LayoutGrid, List, RefreshCw,
-  PlusCircle, Timer, Zap, Database, X, PlaneTakeoff
+  PlusCircle, Timer, Zap, Database, X, PlaneTakeoff, GitCompareArrows
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import {
@@ -29,6 +29,8 @@ import { FlightSkeleton, FlightWidgetSkeleton } from '@/components/flight/Flight
 import { useKeyboardShortcuts, KeyboardShortcutsHelp } from '@/components/flight/KeyboardShortcuts';
 import { FlightDataExport } from '@/components/flight/FlightDataExport';
 import { SearchCommandPalette } from '@/components/flight/SearchCommandPalette';
+import { FlightComparisonDialog } from '@/components/flight/FlightComparisonDialog';
+import { MobileFlightDrawer } from '@/components/flight/MobileFlightDrawer';
 import { useFlightStore } from '@/store/flight-store';
 import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
@@ -58,6 +60,8 @@ export default function Home() {
   const [autoRefresh, setAutoRefresh] = useState<AutoRefreshInterval>('off');
   const [lastRefresh, setLastRefresh] = useState<number | null>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
   const autoRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const {
     searchedFlights,
@@ -485,6 +489,20 @@ export default function Home() {
                       flights={searchedFlightList}
                       trackedFlights={trackedFlights}
                     />
+                    {searchedFlightList.length >= 2 && (
+                      <Button
+                        variant={selectedForCompare.length >= 2 ? 'secondary' : 'ghost'}
+                        size="sm"
+                        className="text-xs text-muted-foreground"
+                        onClick={() => setComparisonOpen(true)}
+                      >
+                        <GitCompareArrows className="h-3 w-3 mr-1" />
+                        对比
+                        {selectedForCompare.length > 0 && (
+                          <Badge variant="secondary" className="ml-1 text-[9px] h-4 min-w-[16px] px-1">{selectedForCompare.length}</Badge>
+                        )}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -520,6 +538,26 @@ export default function Home() {
                           <div className="cursor-pointer" onClick={() => handleWidgetClick(flight)}>
                             <FlightWidget flight={flight} />
                           </div>
+                          {/* Compare checkbox */}
+                          <button
+                            className={`absolute top-2 left-2 h-5 w-5 rounded-md border-2 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10 ${
+                              selectedForCompare.includes(flight.flightNumber)
+                                ? 'bg-primary border-primary text-primary-foreground'
+                                : 'bg-background/80 border-border/50 hover:border-primary/50'
+                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedForCompare(prev =>
+                                prev.includes(flight.flightNumber)
+                                  ? prev.filter(id => id !== flight.flightNumber)
+                                  : prev.length < 2 ? [...prev, flight.flightNumber] : prev
+                              );
+                            }}
+                          >
+                            {selectedForCompare.includes(flight.flightNumber) && (
+                              <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                            )}
+                          </button>
                           {/* Overlay actions */}
                           <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             {/* Data source badge */}
@@ -770,7 +808,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
             <span className="text-gradient font-semibold text-xs">SkyPulse</span>
-            <span className="text-muted-foreground/30">v1.3.0</span>
+            <span className="text-muted-foreground/30">v1.4.0</span>
             <span className="hidden sm:inline text-muted-foreground/30">·</span>
             <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
           </div>
@@ -795,6 +833,15 @@ export default function Home() {
         </div>
       </footer>
 
+      {/* Mobile Flight Drawer */}
+      <MobileFlightDrawer
+        trackedFlights={trackedFlights}
+        onSelectFlight={(fn) => {
+          const flight = searchedFlightList.find(f => f.flightNumber === fn);
+          if (flight) handleWidgetClick(flight);
+        }}
+      />
+
       {/* Search Command Palette */}
       <SearchCommandPalette
         open={commandPaletteOpen}
@@ -815,6 +862,15 @@ export default function Home() {
         onTrack={addFlightToTracking}
         onRefresh={handleRefreshFlight}
         isTracked={trackedFlights.some(f => f.flightNumber === detailFlight?.flightNumber)}
+      />
+
+      {/* Flight Comparison Dialog */}
+      <FlightComparisonDialog
+        open={comparisonOpen}
+        onOpenChange={setComparisonOpen}
+        flights={searchedFlightList}
+        selectedIds={selectedForCompare}
+        onRemoveId={(id) => setSelectedForCompare(prev => prev.filter(i => i !== id))}
       />
     </div>
   );
