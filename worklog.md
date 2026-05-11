@@ -1076,3 +1076,42 @@ Stage Summary:
 - 修复：所有 dynamic import 添加 .then() 映射 named export → default
 - 这是导致客户端 "Something went wrong" 的真正根因之一
 - 服务器已重新构建部署，待用户验证
+
+---
+Task ID: github-prep
+Agent: Main Developer
+Task: 为项目推送到 GitHub 做准备
+
+Work Log:
+
+### 新增文件
+1. **README.md** — 完整项目文档
+   - 项目简介 + 核心特性
+   - 技术栈表格
+   - 快速开始指南（安装 + 环境变量 + 构建）
+   - 项目目录结构
+   - 35 个功能组件清单（按分类）
+   - API 接口文档
+   - 键盘快捷键
+   - 开发命令
+   - 浏览器兼容性
+2. **.env.example** — 环境变量模板（DATABASE_URL + 可选配置说明）
+
+### 修改文件
+3. **package.json** — 更新项目元数据
+   - name: skypulse（原 nextjs_tailwind_shadcn_ts）
+   - version: 1.7.0（原 0.2.0）
+   - 新增 description、author、license 字段
+
+### 清理
+4. 移除不应提交的临时文件：page.tsx.bak、survive.sh、keepalive-server.sh、run-server.sh、Caddyfile
+
+### 验证
+- bun run lint: 0 errors
+- next build: 编译成功（8 pages + 4 APIs）
+- next start: HTTP 200
+
+Stage Summary:
+- GitHub 准备完成：README.md + .env.example + package.json 元数据 + 临时文件清理
+- 项目可直接 git init + push 到 GitHub
+- 注意：.gitignore 已配置排除 node_modules、.next、数据库文件、日志、download/ 等
