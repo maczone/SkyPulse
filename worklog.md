@@ -778,3 +778,20 @@ Stage Summary:
 - 服务器已恢复运行（standalone 模式 + keepalive），HTTP 200 ✓
 - Lint：0 errors ✓
 - 客户端水合异常（Application error: client-side exception）仍未解决，需进一步排查
+
+---
+Task ID: 142572
+Agent: main (cron)
+Task: 检查服务器状态，必要时重启，运行 lint
+
+Work Log:
+- curl localhost:3000 返回 000（服务器再次被 sandbox 回收）
+- 清理残留进程
+- 以 standalone 模式 + nohup + keepalive 重启
+- 重启后 HTTP 200 确认
+- bun run lint：0 errors
+
+Stage Summary:
+- 服务器已恢复（standalone + keepalive + nohup），HTTP 200 ✓
+- Lint：0 errors ✓
+- 待修复：客户端水合异常（Application error: client-side exception）
