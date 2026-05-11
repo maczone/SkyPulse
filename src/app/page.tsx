@@ -15,8 +15,12 @@ import { FlightCard } from '@/components/flight/FlightCard';
 import { FlightWidget } from '@/components/flight/FlightWidget';
 import { FlightTrackerPanel } from '@/components/flight/FlightTrackerPanel';
 import { FlightDetailDialog } from '@/components/flight/FlightDetailDialog';
+import { BatchSearchDialog } from '@/components/flight/BatchSearchDialog';
+import { FlightNotificationCenter, checkFlightStatusChange, getNotificationPermission, requestNotificationPermission } from '@/components/flight/FlightNotificationCenter';
+import { FlightTimeline, useFlightTimeline } from '@/components/flight/FlightTimeline';
+import { FlightSkeleton, FlightWidgetSkeleton } from '@/components/flight/FlightSkeleton';
 import { useFlightStore } from '@/store/flight-store';
-import { type FlightInfo, statusLabels } from '@/types/flight';
+import { type FlightInfo, type FlightStatus } from '@/types/flight';
 import { toast } from 'sonner';
 
 type ViewMode = 'widget' | 'list';
@@ -54,6 +58,7 @@ export default function Home() {
     setSearchError,
     setTrackedFlights,
   } = useFlightStore();
+  const timeline = useFlightTimeline();
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -107,6 +112,9 @@ export default function Home() {
 
   const handleRefreshFlight = useCallback(async (flightNumber: string) => {
     try {
+      // Snapshot old flight data before refresh for notification diff
+      const oldFlight = searchedFlights[flightNumber] as FlightInfo | undefined;
+
       const res = await fetch('/api/flights/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -118,11 +126,34 @@ export default function Home() {
         if (detailFlight?.flightNumber === flightNumber) {
           setDetailFlight(data.flight);
         }
+        // Check for status changes and trigger notification + timeline
+        if (oldFlight) {
+          const oldStatus = oldFlight.status as FlightStatus;
+          const newStatus = data.flight.status as FlightStatus;
+          if (oldStatus !== newStatus) {
+            timeline.addStatusChange(flightNumber, oldStatus, newStatus);
+            if (newStatus === 'cancelled') {
+              timeline.addCancelled(flightNumber);
+            } else if (newStatus === 'arrived' || newStatus === 'landed') {
+              timeline.addArrived(flightNumber);
+            } else if (newStatus === 'delayed') {
+              timeline.addDelayed(flightNumber, data.flight.delayMinutes);
+            }
+          } else if (newStatus === 'delayed') {
+            const oldDelay = oldFlight.delayMinutes ?? 0;
+            const newDelay = data.flight.delayMinutes ?? 0;
+            if (newDelay > oldDelay && newDelay > 0) {
+              timeline.addDelayed(flightNumber, newDelay);
+            }
+          }
+          checkFlightStatusChange(oldFlight, data.flight);
+        }
+        timeline.addRefreshed(flightNumber);
       }
     } catch {
       // silent
     }
-  }, [addSearchedFlight, detailFlight]);
+  }, [addSearchedFlight, detailFlight, searchedFlights, timeline]);
 
   const refreshAllFlights = useCallback(async () => {
     setSearching(true);
@@ -149,12 +180,61 @@ export default function Home() {
     };
   }, [autoRefresh, refreshAllFlights]);
 
+  const handleBatchSearch = useCallback(async (flightNumbers: string[]) => {
+    setSearching(true);
+    setSearchError(null);
+    let successCount = 0;
+    const promises = flightNumbers.map(async (fn) => {
+      try {
+        const res = await fetch('/api/flights/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ flightNumber: fn }),
+        });
+        const data = await res.json();
+        if (data.success && data.flight) {
+          addSearchedFlight(data.flight.flightNumber, data.flight);
+          timeline.addSearched(data.flight.flightNumber);
+          successCount++;
+        }
+      } catch {
+        // silent for individual failures in batch
+      }
+    });
+    await Promise.allSettled(promises);
+    setSearching(false);
+    toast.success(`成功查询 ${successCount} 个航班`, {
+      description: successCount < flightNumbers.length
+        ? `${flightNumbers.length - successCount} 个航班未找到`
+        : undefined,
+      duration: 3000,
+    });
+  }, [setSearching, setSearchError, addSearchedFlight, timeline]);
+
   const handleWidgetClick = (flight: FlightInfo) => {
     setDetailFlight(flight);
     setDetailOpen(true);
   };
 
   const searchedFlightList = Object.values(searchedFlights) as FlightInfo[];
+
+  // Offer notification permission prompt on first successful search
+  const notifPromptedRef = useRef(false);
+  useEffect(() => {
+    if (searchedFlightList.length > 0 && !notifPromptedRef.current) {
+      notifPromptedRef.current = true;
+      if (getNotificationPermission() === 'default') {
+        toast('💡 开启航班通知', {
+          description: '点击顶栏铃铛图标开启实时航班状态推送',
+          duration: 4000,
+          action: {
+            label: '开启通知',
+            onClick: () => requestNotificationPermission(),
+          },
+        });
+      }
+    }
+  }, [searchedFlightList.length]);
 
   const formatClock = (date: Date) => {
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -268,6 +348,9 @@ export default function Home() {
               </Button>
             </div>
 
+            {/* Notification Center */}
+            <FlightNotificationCenter />
+
             {/* Theme Toggle */}
             {mounted && (
               <Button
@@ -305,7 +388,15 @@ export default function Home() {
             {/* Search Widget */}
             <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03]">
               <CardContent className="pt-5 pb-5">
-                <FlightSearchWidget />
+                <div className="flex items-start gap-2">
+                  <div className="flex-1">
+                    <FlightSearchWidget />
+                  </div>
+                  <BatchSearchDialog
+                    onBatchSearch={handleBatchSearch}
+                    disabled={isSearching}
+                  />
+                </div>
                 {searchError && (
                   <motion.div
                     initial={{ opacity: 0, y: -5 }}
@@ -317,6 +408,27 @@ export default function Home() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Loading Skeletons */}
+            {isSearching && searchedFlightList.length === 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-4 rounded bg-muted/40 animate-shimmer" />
+                  <div className="h-4 w-20 rounded bg-muted/40 animate-shimmer" />
+                </div>
+                {viewMode === 'list' ? (
+                  <div className="space-y-3">
+                    <FlightSkeleton />
+                    <FlightSkeleton />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FlightWidgetSkeleton />
+                    <FlightWidgetSkeleton />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Flight Results */}
             {searchedFlightList.length > 0 && (
@@ -422,9 +534,21 @@ export default function Home() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3 }}
-                className="text-center py-16"
+                className="text-center py-16 relative"
               >
+                {/* Floating clouds behind the plane */}
+                <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                  <div className="absolute top-8 left-[10%] w-16 h-6 rounded-full bg-muted-foreground/[0.04] animate-float" style={{ animationDelay: '0s', animationDuration: '5s' }} />
+                  <div className="absolute top-16 right-[15%] w-20 h-7 rounded-full bg-muted-foreground/[0.03] animate-float" style={{ animationDelay: '1.2s', animationDuration: '6s' }} />
+                  <div className="absolute top-28 left-[25%] w-12 h-4 rounded-full bg-muted-foreground/[0.04] animate-float" style={{ animationDelay: '2.5s', animationDuration: '5.5s' }} />
+                  <div className="absolute bottom-32 right-[30%] w-14 h-5 rounded-full bg-muted-foreground/[0.03] animate-float" style={{ animationDelay: '0.8s', animationDuration: '4.5s' }} />
+                </div>
+
                 <div className="relative inline-block">
+                  {/* Pulsing ring behind plane */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="h-20 w-20 rounded-full border-2 border-primary/10 animate-ping" style={{ animationDuration: '3s' }} />
+                  </div>
                   <motion.div
                     animate={{ y: [0, -8, 0] }}
                     transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
@@ -443,6 +567,36 @@ export default function Home() {
                   <span>CZ 南方航空</span>
                   <span>·</span>
                   <span>更多...</span>
+                </div>
+
+                {/* Quick start suggestions */}
+                <div className="mt-10">
+                  <p className="text-xs text-muted-foreground/40 mb-4">快速开始</p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    {[
+                      { label: 'CA1234', desc: '北京 → 上海', icon: '🛫' },
+                      { label: 'MU5678', desc: '上海 → 广州', icon: '✈️' },
+                      { label: 'CZ3456', desc: '广州 → 成都', icon: '🗺️' },
+                    ].map((suggestion) => (
+                      <div
+                        key={suggestion.label}
+                        className="hover-lift cursor-pointer px-4 py-3 rounded-xl bg-muted/30 border border-border/20 flex items-center gap-3 group"
+                        onClick={() => {
+                          const input = document.querySelector('input[placeholder*="航班号"]') as HTMLInputElement | null;
+                          if (input) {
+                            input.value = suggestion.label;
+                            input.focus();
+                          }
+                        }}
+                      >
+                        <span className="text-base">{suggestion.icon}</span>
+                        <div className="text-left">
+                          <div className="text-sm font-medium text-foreground/70 group-hover:text-foreground transition-colors">{suggestion.label}</div>
+                          <div className="text-[10px] text-muted-foreground/50">{suggestion.desc}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -465,23 +619,23 @@ export default function Home() {
                   <span className="text-sm font-medium">实时概况</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
+                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20 border-t-2 border-t-primary/50 transition-all duration-200 hover:scale-[1.04] hover:shadow-md hover:shadow-primary/[0.04] cursor-default">
                     <div className="text-2xl font-bold text-primary">{searchedFlightList.length}</div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">已查询</div>
                   </div>
-                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
+                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20 border-t-2 border-t-teal-500/50 transition-all duration-200 hover:scale-[1.04] hover:shadow-md hover:shadow-teal-500/[0.04] cursor-default">
                     <div className="text-2xl font-bold text-teal-500">
                       {searchedFlightList.filter(f => f.status === 'in_flight' || f.status === 'departed').length}
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">飞行中</div>
                   </div>
-                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
+                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20 border-t-2 border-t-green-500/50 transition-all duration-200 hover:scale-[1.04] hover:shadow-md hover:shadow-green-500/[0.04] cursor-default">
                     <div className="text-2xl font-bold text-green-500">
                       {searchedFlightList.filter(f => f.status === 'arrived' || f.status === 'landed').length}
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">已到达</div>
                   </div>
-                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
+                  <div className="text-center p-3 rounded-xl bg-muted/40 border border-border/20 border-t-2 border-t-orange-500/50 transition-all duration-200 hover:scale-[1.04] hover:shadow-md hover:shadow-orange-500/[0.04] cursor-default">
                     <div className="text-2xl font-bold text-orange-500">
                       {searchedFlightList.filter(f => f.status === 'delayed' || f.status === 'cancelled').length}
                     </div>
@@ -490,6 +644,9 @@ export default function Home() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Flight Timeline */}
+            <FlightTimeline />
 
             {/* Airport Quick Info - hidden on mobile/tablet */}
             <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg shadow-black/[0.03] hidden lg:block">
@@ -527,10 +684,29 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border/30 bg-background/50 backdrop-blur-sm mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center justify-between">
-          <span className="text-[10px] text-muted-foreground/50">SkyPulse · 航班实时追踪</span>
-          <span className="text-[10px] text-muted-foreground/50">数据仅供参考，请以航司官方信息为准</span>
+      <footer className="glass-card rounded-none mt-auto relative overflow-hidden">
+        {/* Decorative gradient line */}
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
+          <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50">
+            <span className="text-gradient font-semibold text-xs">SkyPulse</span>
+            <span className="text-muted-foreground/30">v1.2.0</span>
+            <span className="hidden sm:inline text-muted-foreground/30">·</span>
+            <span className="hidden sm:inline">数据仅供参考，请以航司官方信息为准</span>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] text-muted-foreground/40">
+            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-border/30 bg-muted/30 font-mono text-[9px]">
+              Enter
+            </kbd>
+            <span className="hidden md:inline">搜索</span>
+            <span className="hidden md:inline text-muted-foreground/20">|</span>
+            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-border/30 bg-muted/30 font-mono text-[9px]">
+              Esc
+            </kbd>
+            <span className="hidden md:inline">关闭</span>
+            <span className="text-muted-foreground/20">·</span>
+            <span>Made with ❤️</span>
+          </div>
         </div>
       </footer>
 

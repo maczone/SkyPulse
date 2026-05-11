@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { type FlightInfo, statusLabels, statusColors, statusDotColors } from '@/types/flight';
-import { FlightProgress } from './FlightProgress';
 import { FlightRouteArc } from './FlightRouteArc';
 
 interface FlightDetailDialogProps {

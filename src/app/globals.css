@@ -128,7 +128,7 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  width: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -138,10 +138,12 @@
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: oklch(0.7 0 0 / 20%);
   border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.5 0 0 / 30%);
+  background: oklch(0.5 0 0 / 35%);
+  width: 8px;
 }
 
 /* Smooth selection */
@@ -192,4 +194,178 @@ button:focus-visible,
 input:focus-visible {
   outline: 2px solid oklch(0.37 0.06 260 / 50%);
   outline-offset: 2px;
+}
+
+/* Glass Card — frosted glass with border & shadow */
+.glass-card {
+  background: oklch(1 0 0 / 65%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid oklch(0 0 0 / 6%);
+  box-shadow:
+    0 1px 3px oklch(0 0 0 / 4%),
+    0 8px 24px oklch(0 0 0 / 3%);
+}
+
+.dark .glass-card {
+  background: oklch(0.15 0.005 260 / 65%);
+  border: 1px solid oklch(1 0 0 / 6%);
+  box-shadow:
+    0 1px 3px oklch(0 0 0 / 20%),
+    0 8px 24px oklch(0 0 0 / 10%);
+}
+
+/* Inner Glow */
+.inner-glow {
+  box-shadow:
+    inset 0 1px 4px oklch(0 0 0 / 3%),
+    inset 0 0 12px oklch(0 0 0 / 2%);
+}
+
+.dark .inner-glow {
+  box-shadow:
+    inset 0 1px 4px oklch(0 0 0 / 20%),
+    inset 0 0 16px oklch(0 0 0 / 10%);
+}
+
+/* Text Gradient */
+.text-gradient {
+  background: linear-gradient(135deg, oklch(0.37 0.06 260), oklch(0.45 0.08 200));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.dark .text-gradient {
+  background: linear-gradient(135deg, oklch(0.75 0.06 260), oklch(0.7 0.08 200));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Hover Lift */
+.hover-lift {
+  transition:
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 4px 12px oklch(0 0 0 / 8%),
+    0 12px 28px oklch(0 0 0 / 6%);
+}
+
+.dark .hover-lift:hover {
+  box-shadow:
+    0 4px 12px oklch(0 0 0 / 25%),
+    0 12px 28px oklch(0 0 0 / 15%);
+}
+
+/* Animate Float */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Dot Pattern Background */
+.dot-pattern {
+  background-image: radial-gradient(
+    oklch(0 0 0 / 7%) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+.dark .dot-pattern {
+  background-image: radial-gradient(
+    oklch(1 0 0 / 5%) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+/* Pulse Ring — for notification bell dot */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.pulse-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  z-index: -1;
+}
+
+/* Gradient Border — animated gradient border using @property */
+@property --gradient-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes gradient-rotate {
+  to {
+    --gradient-angle: 360deg;
+  }
+}
+
+.gradient-border {
+  position: relative;
+  background: oklch(1 0 0 / 0%);
+  border: none !important;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--gradient-angle),
+    oklch(0.37 0.06 260 / 40%),
+    oklch(0.45 0.08 200 / 40%),
+    oklch(0.37 0.06 260 / 10%),
+    oklch(0.45 0.08 200 / 40%)
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  animation: gradient-rotate 4s linear infinite;
+  pointer-events: none;
+}
+
+.dark .gradient-border::before {
+  background: conic-gradient(
+    from var(--gradient-angle),
+    oklch(0.55 0.08 260 / 50%),
+    oklch(0.5 0.1 200 / 50%),
+    oklch(0.55 0.08 260 / 15%),
+    oklch(0.5 0.1 200 / 50%)
+  );
 }

@@ -18,6 +18,9 @@ export interface FlightInfo {
   duration?: string;
   date: string;
   isFavorite?: boolean;
+  source?: 'realtime' | 'estimated';
+  delayMinutes?: number;
+  searchedAt?: number;
 }
 
 export interface AirportInfo {
