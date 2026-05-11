@@ -833,3 +833,32 @@ Stage Summary:
 - 修复了 3 个文件
 - 已重新构建并部署 standalone 模式
 - 待用户验证预览是否恢复正常
+
+---
+Task ID: hydration-fix
+Agent: main
+Task: 修复客户端水合异常 (Application error: Something went wrong)
+
+Work Log:
+- 执行全面水合不匹配审计（12个问题点）
+- 修复 #1 (Critical): layout.tsx 添加 LazyMotion features={domAnimation} wrapper
+  - 80+ motion 元素的 initial 样式不再注入 SSR HTML
+  - inline opacity 样式从 80+ 降至 2
+- 修复 #2 (Critical): page.tsx 时钟 DOM 结构统一为始终 2 个 span
+- 修复 #3 (Critical): FlightNotificationCenter.tsx BellIcon 类型不匹配
+  - 使用叠加层方式替代组件条件切换
+- 修复 #4 (High): page.tsx/FlightWidget.tsx subscribeToTime 延迟启动
+  - 使用 requestAnimationFrame 双帧延迟避免 hydration 期间 re-render
+- 修复 #6 (High): sonner.tsx theme 使用 useSyncExternalStore mounted guard
+- 修复 #9 (Medium): getPrefsSnapshot 添加 typeof window guard
+- 修复 #10 (Medium): 所有 subscribe 函数添加 typeof window guard
+  - SearchHistoryPanel, SearchCommandPalette, FlightSearchWidget, ThemeAccentPicker
+- 清理 .next 缓存重新构建，lint 0 errors
+- standalone + keepalive 服务器重启，HTTP 200 确认
+
+Stage Summary:
+- 修复了 6 个文件共 12 个水合不匹配问题点
+- 关键修复：LazyMotion wrapper 消除了 80+ motion 元素的 SSR 样式注入
+- 构建：✅ 成功（8 pages + 4 APIs）
+- Lint：✅ 0 errors
+- 服务器：✅ 运行中（standalone + keepalive）

@@ -54,8 +54,15 @@ const GET_FALSE = () => false;
 let _cachedTimeISO = '';
 
 function subscribeToTime(cb: () => void) {
+  // Defer the initial callback to avoid triggering re-render during hydration
   const id = setInterval(cb, 1000);
-  return () => clearInterval(id);
+  const raf = requestAnimationFrame(() => {
+    requestAnimationFrame(cb);
+  });
+  return () => {
+    clearInterval(id);
+    cancelAnimationFrame(raf);
+  };
 }
 
 function getTimeSnapshot(): string {
@@ -398,14 +405,8 @@ export default function Home() {
 
             {/* Clock */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/30">
-              {currentTime ? (
-                <>
-                  <span className="text-[10px] text-muted-foreground">{formatDate(currentTime)}</span>
-                  <span className="text-xs font-mono font-medium">{formatClock(currentTime)}</span>
-                </>
-              ) : (
-                <span className="text-xs font-mono text-muted-foreground">--:--:--</span>
-              )}
+              <span className={currentTime ? "text-[10px] text-muted-foreground" : "text-[10px] text-muted-foreground invisible"}>{currentTime ? formatDate(currentTime) : '\u00A0'}</span>
+              <span className={currentTime ? "text-xs font-mono font-medium" : "text-xs font-mono text-muted-foreground"}>{currentTime ? formatClock(currentTime) : "--:--:--"}</span>
             </div>
 
             {/* View Toggle */}

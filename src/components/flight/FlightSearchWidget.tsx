@@ -15,6 +15,7 @@ const EMPTY_RECENT: string[] = [];
 Object.freeze(EMPTY_RECENT);
 const NOOP_UNSUB = () => {};
 function subscribeToStorageChange(cb: () => void) {
+  if (typeof window === 'undefined') return NOOP_UNSUB;
   window.addEventListener('skypulse-history-update', cb);
   window.addEventListener('storage', cb);
   return () => {

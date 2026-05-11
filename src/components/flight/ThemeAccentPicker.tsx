@@ -38,6 +38,7 @@ const DEFAULT_HUE = 260;
 const EMPTY_SUB = () => EMPTY_SUB;
 
 function subscribeAccent(cb: () => void) {
+  if (typeof window === 'undefined') return EMPTY_SUB;
   window.addEventListener('skypulse-accent-change', cb);
  return () => window.removeEventListener('skypulse-accent-change', cb);
 }

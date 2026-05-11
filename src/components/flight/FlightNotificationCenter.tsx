@@ -42,6 +42,7 @@ let _cachedPrefsResult: NotificationPreferences = DEFAULT_PREFS;
 Object.freeze(_cachedPrefsResult);
 
 function subscribeToPrefs(cb: () => void) {
+  if (typeof window === 'undefined') return _noOpUnsubscribe;
   window.addEventListener(PREFS_EVENT, cb);
   window.addEventListener('storage', cb);
   return () => {
@@ -51,6 +52,7 @@ function subscribeToPrefs(cb: () => void) {
 }
 
 function getPrefsSnapshot(): NotificationPreferences {
+  if (typeof window === 'undefined') return _cachedPrefsResult;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw !== _cachedPrefsRaw) {
@@ -319,8 +321,6 @@ export function FlightNotificationCenter() {
     }
   }, []);
 
-  const BellIcon = mounted && prefs.enabled ? BellRing : Bell;
-
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
@@ -330,7 +330,12 @@ export function FlightNotificationCenter() {
           className="h-8 w-8 rounded-lg relative"
           aria-label="通知设置"
         >
-          <BellIcon className="h-4 w-4" />
+          <span className="relative inline-flex h-4 w-4">
+            <Bell className="h-4 w-4" />
+            {mounted && prefs.enabled && (
+              <BellRing className="h-4 w-4 absolute inset-0" />
+            )}
+          </span>
           {mounted && prefs.enabled && (
             <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-green-500 ring-2 ring-background" />
           )}

@@ -95,6 +95,7 @@ interface SearchHistoryPanelProps {
 }
 
 function subscribeToHistory(callback: () => void) {
+  if (typeof window === 'undefined') return NOOP_UNSUBSCRIBE;
   window.addEventListener('skypulse-history-update', callback);
   window.addEventListener('storage', callback);
   return () => {

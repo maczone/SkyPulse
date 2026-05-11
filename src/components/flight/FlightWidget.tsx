@@ -19,8 +19,15 @@ interface FlightWidgetProps {
 let _cachedTimeISO = '';
 
 function subscribeToTime(cb: () => void) {
+  // Defer the initial callback to avoid triggering re-render during hydration
   const id = setInterval(cb, 1000);
-  return () => clearInterval(id);
+  const raf = requestAnimationFrame(() => {
+    requestAnimationFrame(cb);
+  });
+  return () => {
+    clearInterval(id);
+    cancelAnimationFrame(raf);
+  };
 }
 
 function getTimeSnapshot(): string {
