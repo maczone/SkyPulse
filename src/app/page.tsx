@@ -1,31 +1,419 @@
-'use client'
+'use client';
+
+import React, { useCallback, useEffect, useSyncExternalStore, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Plane,
+  Moon,
+  Sun,
+  History,
+  Bell,
+  LayoutGrid,
+  List,
+  RefreshCw,
+  PlusCircle,
+  Trash2,
+} from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { FlightSearchWidget } from '@/components/flight/FlightSearchWidget';
+import { FlightCard } from '@/components/flight/FlightCard';
+import { FlightWidget } from '@/components/flight/FlightWidget';
+import { FlightTrackerPanel } from '@/components/flight/FlightTrackerPanel';
+import { useFlightStore } from '@/store/flight-store';
+import type { FlightInfo, TrackedFlightData } from '@/types/flight';
+import { statusLabels, statusDotColors } from '@/types/flight';
+
+type ViewMode = 'widget' | 'list';
 
 export default function Home() {
+  const { theme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [viewMode, setViewMode] = useState<ViewMode>('widget');
+  const [expandedFlight, setExpandedFlight] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const {
+    searchedFlights,
+    trackedFlights,
+    isSearching,
+    searchError,
+    setSearching,
+    addSearchedFlight,
+    setSearchError,
+    removeTrackedFlight,
+    setTrackedFlights,
+  } = useFlightStore();
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Fetch tracked flights on mount
+  useEffect(() => {
+    const fetchTracked = async () => {
+      try {
+        const res = await fetch('/api/flights/track');
+        const data = await res.json();
+        if (data.success) setTrackedFlights(data.flights);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    fetchTracked();
+  }, [setTrackedFlights]);
+
+  const addFlightToTracking = useCallback(async (flight: FlightInfo) => {
+    try {
+      const res = await fetch('/api/flights/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          flightNumber: flight.flightNumber,
+          airline: flight.airline,
+          departure: flight.departure.code,
+          arrival: flight.arrival.code,
+          departureTime: flight.scheduledDeparture,
+          arrivalTime: flight.scheduledArrival,
+          status: flight.status,
+          date: flight.date,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Re-fetch tracked flights
+        const trackRes = await fetch('/api/flights/track');
+        const trackData = await trackRes.json();
+        if (trackData.success) setTrackedFlights(trackData.flights);
+      }
+    } catch (e) {
+      console.error('Failed to track flight:', e);
+    }
+  }, [setTrackedFlights]);
+
+  const handleRemoveTracked = useCallback(async (id: string) => {
+    try {
+      await fetch(`/api/flights/track?id=${id}`, { method: 'DELETE' });
+      removeTrackedFlight(id);
+    } catch (e) {
+      console.error(e);
+    }
+  }, [removeTrackedFlight]);
+
+  const handleRefreshFlight = useCallback(async (flightNumber: string) => {
+    try {
+      const res = await fetch('/api/flights/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flightNumber }),
+      });
+      const data = await res.json();
+      if (data.success && data.flight) {
+        addSearchedFlight(data.flight.flightNumber, data.flight);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, [addSearchedFlight]);
+
+  const refreshAllFlights = useCallback(async () => {
+    setSearching(true);
+    const promises = Object.keys(searchedFlights).map(fn => handleRefreshFlight(fn));
+    await Promise.allSettled(promises);
+    setSearching(false);
+  }, [searchedFlights, handleRefreshFlight, setSearching]);
+
+  const searchedFlightList = Object.values(searchedFlights) as FlightInfo[];
+
+  const formatClock = (date: Date) => {
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+
+  const formatDate = (date: Date) => {
+    const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    return `${date.getMonth() + 1}月${date.getDate()}日 ${days[date.getDay()]}`;
+  };
+
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '100vh',
-      gap: '2rem',
-      padding: '1rem'
-    }}>
-      <div style={{
-        position: 'relative',
-        width: '6rem',
-        height: '6rem'
-      }}>
-        <img
-          src="/logo.svg"
-          alt="Z.ai Logo"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain'
-          }}
-        />
-      </div>
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-background via-background to-muted/30">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/70 border-b border-border/40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+          {/* Logo */}
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-lg shadow-primary/20">
+              <Plane className="h-4 w-4 text-primary-foreground rotate-45" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight leading-none">SkyPulse</h1>
+              <p className="text-[10px] text-muted-foreground leading-none mt-0.5">航班追踪</p>
+            </div>
+          </div>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
+            {/* Clock */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/30">
+              <span className="text-[10px] text-muted-foreground">{formatDate(currentTime)}</span>
+              <span className="text-xs font-mono font-medium">{formatClock(currentTime)}</span>
+            </div>
+
+            {/* View Toggle */}
+            <div className="flex items-center rounded-lg bg-muted/50 border border-border/30 p-0.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`h-7 w-7 ${viewMode === 'widget' ? 'bg-background shadow-sm' : ''}`}
+                onClick={() => setViewMode('widget')}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`h-7 w-7 ${viewMode === 'list' ? 'bg-background shadow-sm' : ''}`}
+                onClick={() => setViewMode('list')}
+              >
+                <List className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+
+            {/* Theme Toggle */}
+            {mounted && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-lg"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={theme}
+                    initial={{ scale: 0, rotate: -90 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    exit={{ scale: 0, rotate: 90 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {theme === 'dark' ? (
+                      <Moon className="h-4 w-4" />
+                    ) : (
+                      <Sun className="h-4 w-4" />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left: Search + Results (2/3) */}
+          <div className="lg:col-span-2 space-y-5">
+            {/* Search Widget */}
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg">
+              <CardContent className="pt-5 pb-5">
+                <FlightSearchWidget />
+                {searchError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-3 text-xs text-destructive bg-destructive/10 px-3 py-2 rounded-lg"
+                  >
+                    {searchError}
+                  </motion.div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Flight Results */}
+            {searchedFlightList.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <History className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">查询结果</span>
+                    <Badge variant="secondary" className="text-xs">{searchedFlightList.length}</Badge>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-muted-foreground"
+                    onClick={refreshAllFlights}
+                    disabled={isSearching}
+                  >
+                    <RefreshCw className={`h-3 w-3 mr-1 ${isSearching ? 'animate-spin' : ''}`} />
+                    全部刷新
+                  </Button>
+                </div>
+
+                {viewMode === 'list' ? (
+                  <div className="space-y-3">
+                    <AnimatePresence>
+                      {searchedFlightList.map((flight) => (
+                        <FlightCard
+                          key={flight.flightNumber}
+                          flight={flight}
+                          isDetailView={expandedFlight === flight.flightNumber}
+                          onRefresh={() => handleRefreshFlight(flight.flightNumber)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <AnimatePresence>
+                      {searchedFlightList.map((flight) => (
+                        <div key={flight.flightNumber} className="relative group">
+                          <FlightWidget flight={flight} />
+                          {/* Add to tracking overlay */}
+                          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              className="h-7 w-7 rounded-lg shadow-lg"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                addFlightToTracking(flight);
+                              }}
+                            >
+                              <PlusCircle className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Empty State */}
+            {searchedFlightList.length === 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="text-center py-16"
+              >
+                <div className="relative inline-block">
+                  <motion.div
+                    animate={{ y: [0, -8, 0] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  >
+                    <Plane className="h-16 w-16 text-muted-foreground/20 rotate-45" />
+                  </motion.div>
+                  <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-150" />
+                </div>
+                <h3 className="mt-6 text-lg font-medium text-muted-foreground/60">输入航班号开始查询</h3>
+                <p className="mt-2 text-sm text-muted-foreground/40">支持国内外主要航空公司航班</p>
+                <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground/30">
+                  <span>CA 中国国航</span>
+                  <span>·</span>
+                  <span>MU 东方航空</span>
+                  <span>·</span>
+                  <span>CZ 南方航空</span>
+                  <span>·</span>
+                  <span>更多...</span>
+                </div>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Right: Tracker Panel (1/3) */}
+          <div className="space-y-5">
+            {/* Tracked Flights */}
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg">
+              <CardContent className="pt-5 pb-5">
+                <FlightTrackerPanel />
+              </CardContent>
+            </Card>
+
+            {/* Quick Stats */}
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg">
+              <CardContent className="pt-5 pb-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                  <span className="text-sm font-medium">实时概况</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="text-center p-3 rounded-xl bg-muted/40">
+                    <div className="text-2xl font-bold text-primary">{searchedFlightList.length}</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">已查询</div>
+                  </div>
+                  <div className="text-center p-3 rounded-xl bg-muted/40">
+                    <div className="text-2xl font-bold text-teal-500">
+                      {searchedFlightList.filter(f => f.status === 'in_flight').length}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">飞行中</div>
+                  </div>
+                  <div className="text-center p-3 rounded-xl bg-muted/40">
+                    <div className="text-2xl font-bold text-green-500">
+                      {searchedFlightList.filter(f => f.status === 'arrived' || f.status === 'landed').length}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">已到达</div>
+                  </div>
+                  <div className="text-center p-3 rounded-xl bg-muted/40">
+                    <div className="text-2xl font-bold text-orange-500">
+                      {searchedFlightList.filter(f => f.status === 'delayed').length}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">延误</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Airport Info */}
+            <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-lg">
+              <CardContent className="pt-5 pb-5">
+                <div className="text-sm font-medium mb-3">常用机场</div>
+                <div className="space-y-2">
+                  {[
+                    { code: 'PEK', name: '北京首都', desc: '中国最大' },
+                    { code: 'PVG', name: '上海浦东', desc: '国际枢纽' },
+                    { code: 'CAN', name: '广州白云', desc: '南方枢纽' },
+                    { code: 'SZX', name: '深圳宝安', desc: '科技之城' },
+                    { code: 'CTU', name: '成都天府', desc: '西南枢纽' },
+                  ].map((airport) => (
+                    <div
+                      key={airport.code}
+                      className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/40 transition-colors cursor-default"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                          {airport.code}
+                        </div>
+                        <div>
+                          <div className="text-xs font-medium">{airport.name}</div>
+                          <div className="text-[10px] text-muted-foreground">{airport.desc}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-border/30 bg-background/50 backdrop-blur-sm mt-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center justify-between">
+          <span className="text-[10px] text-muted-foreground/50">SkyPulse · 航班实时追踪</span>
+          <span className="text-[10px] text-muted-foreground/50">数据仅供参考，请以航司官方信息为准</span>
+        </div>
+      </footer>
     </div>
-  )
+  );
 }
